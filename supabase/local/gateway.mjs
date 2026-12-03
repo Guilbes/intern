@@ -10,14 +10,22 @@ const ROUTES = [
 ];
 
 const server = http.createServer((req, res) => {
-  const route = ROUTES.find((r) => req.url === r.prefix || req.url?.startsWith(`${r.prefix}/`) || req.url?.startsWith(`${r.prefix}?`));
+  const route = ROUTES.find(
+    (r) => req.url === r.prefix || req.url?.startsWith(`${r.prefix}/`) || req.url?.startsWith(`${r.prefix}?`),
+  );
   if (!route) {
     res.writeHead(404, { "content-type": "application/json" }).end('{"message":"no such route"}');
     return;
   }
   const path = req.url.slice(route.prefix.length) || "/";
   const upstream = http.request(
-    { host: "127.0.0.1", port: route.port, path, method: req.method, headers: { ...req.headers, host: `127.0.0.1:${route.port}` } },
+    {
+      host: "127.0.0.1",
+      port: route.port,
+      path,
+      method: req.method,
+      headers: { ...req.headers, host: `127.0.0.1:${route.port}` },
+    },
     (upstreamRes) => {
       res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
       upstreamRes.pipe(res);

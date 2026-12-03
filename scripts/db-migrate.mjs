@@ -22,7 +22,9 @@ try {
     "create table if not exists supabase_migrations.schema_migrations (version text primary key, statements text[], name text)",
   );
   const applied = new Set(
-    (await client.query("select version from supabase_migrations.schema_migrations")).rows.map((row) => row.version),
+    (await client.query("select version from supabase_migrations.schema_migrations")).rows.map(
+      (row) => row.version,
+    ),
   );
   const files = (await readdir(migrationsDir)).filter((file) => file.endsWith(".sql")).sort();
 
@@ -33,11 +35,10 @@ try {
     await client.query("begin");
     try {
       await client.query(sql);
-      await client.query("insert into supabase_migrations.schema_migrations (version, statements, name) values ($1, $2, $3)", [
-        version,
-        [sql],
-        rest.join("_"),
-      ]);
+      await client.query(
+        "insert into supabase_migrations.schema_migrations (version, statements, name) values ($1, $2, $3)",
+        [version, [sql], rest.join("_")],
+      );
       await client.query("commit");
       console.log(`applied ${file}`);
     } catch (error) {
