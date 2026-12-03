@@ -1,26 +1,166 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. The interface is deliberately monochrome: colour is reserved for
+ * meaning (verification state, status, charts) so that it always carries information.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbfbfa;
+  --surface: #ffffff;
+  --foreground: #1a1a19;
+  --muted: #f3f3f1;
+  --muted-foreground: #6b6b68;
+  --subtle-foreground: #8f8f8b;
+  --border: #e6e6e3;
+  --border-strong: #d3d3cf;
+  --primary: #1a1a19;
+  --primary-foreground: #ffffff;
+  --accent: #1f6fd0;
+  --ring: #1f6fd0;
+  --destructive: #c5302f;
+
+  /* Status (always paired with an icon and a label) */
+  --good: #0a7d1e;
+  --good-surface: #e8f5ea;
+  --info: #1b64be;
+  --info-surface: #e6f0fc;
+  --warning: #8a5a00;
+  --warning-surface: #fdf1d3;
+  --critical: #b92c2d;
+  --critical-surface: #fbe9e9;
+  --neutral-surface: #efefec;
+
+  /* Charts (validated categorical order: blue, orange, aqua) */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-1-track: #cce3fd;
+  --chart-grid: #e9e9e6;
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-critical: #dc3c3d;
+  --status-good-track: #d5f0d9;
+  --status-warning-track: #fdecc0;
+  --status-critical-track: #f8d7d7;
+
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #0e0e0e;
+  --surface: #161616;
+  --foreground: #ededeb;
+  --muted: #1e1e1d;
+  --muted-foreground: #a0a09c;
+  --subtle-foreground: #7c7c78;
+  --border: #272726;
+  --border-strong: #363634;
+  --primary: #ededeb;
+  --primary-foreground: #121212;
+  --accent: #5ea3f0;
+  --ring: #5ea3f0;
+  --destructive: #ef6a6a;
+
+  --good: #4cc15e;
+  --good-surface: #12281a;
+  --info: #6aabf1;
+  --info-surface: #13233a;
+  --warning: #f0b93a;
+  --warning-surface: #2e2410;
+  --critical: #f07f7f;
+  --critical-surface: #321616;
+  --neutral-surface: #222221;
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-1-track: #14304f;
+  --chart-grid: #262625;
+  --status-good-track: #153019;
+  --status-warning-track: #3a2c0c;
+  --status-critical-track: #3a1717;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-good: var(--good);
+  --color-good-surface: var(--good-surface);
+  --color-info: var(--info);
+  --color-info-surface: var(--info-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-critical: var(--critical);
+  --color-critical-surface: var(--critical-surface);
+  --color-neutral-surface: var(--neutral-surface);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.011em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

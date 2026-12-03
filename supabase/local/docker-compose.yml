@@ -1,0 +1,88 @@
+# Local Supabase-compatible stack for development and automated tests.
+# The keys below are throwaway, local-only values. Never reuse them for a hosted project.
+# If you have the Supabase CLI, `supabase start` is an equivalent alternative.
+name: internship-finder-local
+
+x-jwt-secret: &jwt-secret local-dev-jwt-secret-not-for-production-0123456789
+x-anon-key: &anon-key eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1sb2NhbCIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzY0NTQ3MjAwLCJleHAiOjIwNzk5MDcyMDB9.-dKrSmaXtw0wu2OIDno9RRypSFJOc0PApCZL4RPq9Cw
+x-service-key: &service-key eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1sb2NhbCIsInJvbGUiOiJzZXJ2aWNlX3JvbGUiLCJpYXQiOjE3NjQ1NDcyMDAsImV4cCI6MjA3OTkwNzIwMH0.ke2x0FaKUk7lgZTahF0eaEO7mKZWlBWBx0Gveh_AK1o
+
+services:
+  db:
+    image: supabase/postgres:17.12.0.006
+    ports: ["54322:5432"]
+    environment:
+      POSTGRES_PASSWORD: postgres
+      JWT_SECRET: *jwt-secret
+      JWT_EXP: 3600
+    volumes:
+      - ./roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  auth:
+    image: supabase/gotrue:v2.199.0
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["54331:9999"]
+    restart: unless-stopped
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: http://127.0.0.1:54321/auth/v1
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:postgres@db:5432/postgres
+      GOTRUE_SITE_URL: http://127.0.0.1:3000
+      GOTRUE_URI_ALLOW_LIST: http://127.0.0.1:3000/**,http://localhost:3000/**
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: *jwt-secret
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"   # local only: no mail server, so accounts are confirmed immediately
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 1000
+
+  rest:
+    image: postgrest/postgrest:latest
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["54332:3000"]
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://authenticator:postgres@db:5432/postgres
+      PGRST_DB_SCHEMAS: public,storage
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: *jwt-secret
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+
+  storage:
+    image: supabase/storage-api:latest
+    depends_on:
+      db: { condition: service_healthy }
+      rest: { condition: service_started }
+    ports: ["54333:5000"]
+    restart: unless-stopped
+    environment:
+      ANON_KEY: *anon-key
+      SERVICE_KEY: *service-key
+      POSTGREST_URL: http://rest:3000
+      PGRST_JWT_SECRET: *jwt-secret
+      AUTH_JWT_SECRET: *jwt-secret
+      DATABASE_URL: postgres://supabase_storage_admin:postgres@db:5432/postgres
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: local
+      REGION: local
+      GLOBAL_S3_BUCKET: local
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - storage-data:/var/lib/storage
+
+volumes:
+  storage-data:
