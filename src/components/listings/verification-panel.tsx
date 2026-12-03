@@ -4,7 +4,7 @@ import { ExternalLink, hostOf } from "@/components/shared/external-link";
 import { VerificationBadge } from "@/components/shared/verification-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Meter, Table, Td, Th } from "@/components/ui/misc";
+import { Meter } from "@/components/ui/misc";
 import { formatDate, formatDateTime, relativeDays } from "@/lib/dates";
 import {
   CONFIDENCE_META,
@@ -15,6 +15,7 @@ import {
   type Tone,
 } from "@/lib/domain/enums";
 import type { ListingDetail } from "@/server/listings/queries";
+import { MAX_TOTAL_PENALTY } from "@/server/verification/scoring";
 
 const POSTED_SOURCE: Record<string, string> = {
   ats_api: "reported by the company's careers system",
@@ -42,7 +43,7 @@ function Tri({
         ? [X, "critical", no]
         : [CircleHelp, "neutral", unknown];
   return (
-    <Badge tone={tone}>
+    <Badge tone={tone} className="max-w-full whitespace-normal">
       <Icon aria-hidden /> {text}
     </Badge>
   );
@@ -50,7 +51,7 @@ function Tri({
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="border-border grid grid-cols-[10rem_1fr] gap-3 border-b py-2.5 text-[13px] last:border-b-0">
+    <div className="border-border grid gap-x-3 gap-y-1 border-b py-2.5 text-[13px] last:border-b-0 sm:grid-cols-[10rem_1fr]">
       <dt className="text-muted-foreground">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
@@ -63,12 +64,12 @@ export function VerificationProfile({ detail }: { detail: ListingDetail }) {
   const flags = latestCheck?.flags ?? [];
   return (
     <Card>
-      <CardHeader>
-        <div>
+      <CardHeader className="flex-wrap">
+        <div className="min-w-0 grow basis-64">
           <CardTitle>Verification profile</CardTitle>
           <CardDescription>{TIER_META[listing.verification_tier].description}</CardDescription>
         </div>
-        <VerificationBadge tier={listing.verification_tier} />
+        <VerificationBadge tier={listing.verification_tier} className="max-w-full whitespace-normal" />
       </CardHeader>
       <CardContent>
         <dl>
@@ -166,7 +167,7 @@ export function VerificationProfile({ detail }: { detail: ListingDetail }) {
           </Fact>
           <Fact label="Reposted">
             {listing.repost_count > 0 ? (
-              <Badge tone="warning">
+              <Badge tone="warning" className="max-w-full whitespace-normal">
                 <TriangleAlert aria-hidden /> Seen {listing.repost_count} earlier time
                 {listing.repost_count === 1 ? "" : "s"} under the same title
               </Badge>
@@ -211,6 +212,7 @@ export function VerificationProfile({ detail }: { detail: ListingDetail }) {
 /** The 0–100 score, with every component and penalty that produced it. */
 export function ScoreBreakdown({ detail }: { detail: ListingDetail }) {
   const breakdown = detail.latestCheck?.breakdown;
+  const penaltyTotal = breakdown?.penalties.reduce((sum, penalty) => sum + penalty.points, 0) ?? 0;
   return (
     <Card>
       <CardHeader>
@@ -229,54 +231,55 @@ export function ScoreBreakdown({ detail }: { detail: ListingDetail }) {
         ) : null}
       </CardHeader>
       {breakdown ? (
-        <>
-          <Table>
-            <thead>
-              <tr>
-                <Th>Check</Th>
-                <Th className="w-40">Points</Th>
-                <Th>Why</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {breakdown.components.map((component) => (
-                <tr key={component.key}>
-                  <Td className="font-medium whitespace-nowrap">{component.label}</Td>
-                  <Td>
-                    <div className="flex items-center gap-2">
-                      <span className="tabular w-12 text-xs">
-                        {component.points} / {component.max}
-                      </span>
-                      <Meter
-                        value={component.points}
-                        max={component.max}
-                        label={`${component.label}: ${component.points} of ${component.max} points`}
-                        className="w-16"
-                      />
-                    </div>
-                  </Td>
-                  <Td className="text-muted-foreground">{component.explanation}</Td>
-                </tr>
-              ))}
-              {breakdown.penalties.map((penalty) => (
-                <tr key={penalty.code}>
-                  <Td className="font-medium whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Minus className="text-critical size-3.5" aria-hidden /> Penalty
+        <CardContent>
+          <ul className="divide-border flex flex-col divide-y text-[13px]">
+            {breakdown.components.map((component) => (
+              <li key={component.key} className="py-2.5 first:pt-0">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-medium">{component.label}</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className="tabular text-xs">
+                      {component.points} / {component.max}
                     </span>
-                  </Td>
-                  <Td className="tabular text-xs">−{penalty.points}</Td>
-                  <Td className="text-muted-foreground">{penalty.explanation}</Td>
-                </tr>
-              ))}
-              <tr>
-                <Td className="border-b-0 font-semibold">Total</Td>
-                <Td className="tabular border-b-0 font-semibold">{breakdown.total} / 100</Td>
-                <Td className="text-muted-foreground border-b-0">{breakdown.tierReason}</Td>
-              </tr>
-            </tbody>
-          </Table>
-        </>
+                    <Meter
+                      value={component.points}
+                      max={component.max}
+                      label={`${component.label}: ${component.points} of ${component.max} points`}
+                      className="w-16"
+                    />
+                  </span>
+                </div>
+                <p className="text-muted-foreground mt-0.5">{component.explanation}</p>
+              </li>
+            ))}
+            {breakdown.penalties.map((penalty) => (
+              <li key={penalty.code} className="py-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <Minus className="text-critical size-3.5" aria-hidden /> Penalty
+                  </span>
+                  <span className="tabular shrink-0 text-xs">
+                    {penalty.points > 0 ? `−${penalty.points}` : "0 (penalty limit reached)"}
+                  </span>
+                </div>
+                <p className="text-muted-foreground mt-0.5">{penalty.explanation}</p>
+              </li>
+            ))}
+            <li className="py-2.5 last:pb-0">
+              <div className="flex items-center justify-between gap-3 font-semibold">
+                <span>Total</span>
+                <span className="tabular">{breakdown.total} / 100</span>
+              </div>
+              <p className="text-muted-foreground mt-0.5">{breakdown.tierReason}</p>
+              {penaltyTotal >= MAX_TOTAL_PENALTY ? (
+                <p className="text-muted-foreground mt-1 text-xs">
+                  Penalties are limited to {MAX_TOTAL_PENALTY} points in total, so later warning signs deduct
+                  less than usual or nothing. The total cannot go below 0.
+                </p>
+              ) : null}
+            </li>
+          </ul>
+        </CardContent>
       ) : (
         <CardContent>
           <p className="text-muted-foreground text-[13px]">
@@ -389,32 +392,23 @@ export function VerificationHistory({ detail }: { detail: ListingDetail }) {
           </CardDescription>
         </div>
       </CardHeader>
-      <Table>
-        <thead>
-          <tr>
-            <Th>Checked</Th>
-            <Th>Result</Th>
-            <Th>Score</Th>
-            <Th>Link</Th>
-            <Th>Applications</Th>
-          </tr>
-        </thead>
-        <tbody>
+      <CardContent>
+        <ul className="divide-border flex flex-col divide-y text-[13px]">
           {detail.history.map((check) => (
-            <tr key={check.id}>
-              <Td className="whitespace-nowrap">{formatDateTime(check.checked_at)}</Td>
-              <Td>
+            <li key={check.id} className="py-2.5 first:pt-0 last:pb-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>{formatDateTime(check.checked_at)}</span>
                 <VerificationBadge tier={check.tier} />
-              </Td>
-              <Td className="tabular">{check.score}</Td>
-              <Td className="text-muted-foreground">
-                {LINK_STATUS_LABELS[check.link_status].split(" (")[0]}
-              </Td>
-              <Td className="text-muted-foreground">{OPEN_STATUS_LABELS[check.application_status]}</Td>
-            </tr>
+              </div>
+              <p className="text-muted-foreground mt-1 text-xs">
+                Score <span className="tabular text-foreground font-medium">{check.score}</span> · Link:{" "}
+                {LINK_STATUS_LABELS[check.link_status].split(" (")[0]?.toLowerCase()} · Applications:{" "}
+                {OPEN_STATUS_LABELS[check.application_status].toLowerCase()}
+              </p>
+            </li>
           ))}
-        </tbody>
-      </Table>
+        </ul>
+      </CardContent>
     </Card>
   );
 }

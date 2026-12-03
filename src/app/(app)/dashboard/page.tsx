@@ -97,7 +97,7 @@ export default async function DashboardPage() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2">
           <CardHeader>
             <div>
               <CardTitle>Your Weekly Opportunities</CardTitle>
@@ -139,7 +139,7 @@ export default async function DashboardPage() {
                       </p>
                     </div>
                     <VerificationBadge tier={listing.verification_tier} />
-                    <div className="text-muted-foreground flex items-center gap-3 text-xs">
+                    <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                       <span className="flex items-center gap-1.5">
                         Verification{" "}
                         <ScoreMeter
@@ -324,13 +324,13 @@ export default async function DashboardPage() {
             </CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-5">
+        <CardContent className="grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
           {VERIFICATION_TIERS.map((tier) => (
             <Link key={tier} href={`/internships?tier=${tier}`} className="group flex flex-col gap-1.5">
               <span className="tabular text-lg font-semibold">{data.tiers[tier]}</span>
               <VerificationBadge tier={tier} className="self-start" />
               <span className="text-muted-foreground group-hover:text-foreground text-xs">
-                {TIER_META[tier].description.split(". ")[0]}.
+                {TIER_META[tier].description.split(". ")[0]?.replace(/\.$/, "")}.
               </span>
             </Link>
           ))}

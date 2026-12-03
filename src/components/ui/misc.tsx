@@ -47,7 +47,8 @@ export function Meter({
 
 export function Table({ className, ...props }: ComponentProps<"table">) {
   return (
-    <div className="w-full overflow-x-auto">
+    // "relative" keeps screen-reader-only labels inside cells from widening the page.
+    <div className="relative w-full overflow-x-auto">
       <table className={cn("w-full border-collapse text-[13px]", className)} {...props} />
     </div>
   );

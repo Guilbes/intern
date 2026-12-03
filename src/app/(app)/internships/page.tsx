@@ -21,6 +21,7 @@ import {
   WORK_ARRANGEMENTS,
 } from "@/lib/domain/enums";
 import { SKILL_TAXONOMY } from "@/lib/skills/taxonomy";
+import { cn } from "@/lib/utils";
 import { requireSession } from "@/server/auth";
 import {
   listListings,
@@ -53,6 +54,41 @@ function pageHref(filters: ListingFilters, page: number): string {
   }
   const query = params.toString();
   return query ? `/internships?${query}` : "/internships";
+}
+
+type ListingRow = Awaited<ReturnType<typeof listListings>>["rows"][number];
+
+/** "Columbus, OH · Hybrid", without repeating "Remote · Remote". */
+function placeOf(listing: ListingRow): string {
+  const arrangement = listing.arrangement !== "unknown" ? ARRANGEMENT_LABELS[listing.arrangement] : null;
+  const location = listing.location?.trim() || null;
+  if (location && arrangement && location.toLowerCase() !== arrangement.toLowerCase()) {
+    return `${location} · ${arrangement}`;
+  }
+  return location ?? arrangement ?? "Location not stated";
+}
+
+function ListingBadges({ listing, className }: { listing: ListingRow; className?: string }) {
+  const closed = listing.status !== "active";
+  if (!closed && !listing.applicationStatus && listing.repost_count === 0 && !listing.deadline) return null;
+  return (
+    <div className={cn("flex flex-wrap gap-1", className)}>
+      {closed ? (
+        <Badge tone="critical">
+          {listing.status === "unreachable"
+            ? "Unreachable"
+            : listing.status === "expired"
+              ? "Expired"
+              : "Closed"}
+        </Badge>
+      ) : null}
+      {listing.applicationStatus ? (
+        <Badge tone="info">{APPLICATION_STATUS_LABELS[listing.applicationStatus]}</Badge>
+      ) : null}
+      {listing.repost_count > 0 ? <Badge tone="warning">Reposted {listing.repost_count}×</Badge> : null}
+      {listing.deadline ? <Badge>Deadline {formatDate(listing.deadline)}</Badge> : null}
+    </div>
+  );
 }
 
 export default async function InternshipsPage({ searchParams }: PageProps<"/internships">) {
@@ -189,81 +225,108 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
             }
           />
         ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Internship</Th>
-                <Th>Location</Th>
-                <Th>Posted</Th>
-                <Th>Verification</Th>
-                <Th>Score</Th>
-                <Th>Match</Th>
-              </tr>
-            </thead>
-            <tbody>
+          <>
+            {/* Phones and narrow windows: one card per listing instead of a wide table. */}
+            <ul className="divide-border flex flex-col divide-y md:hidden">
               {rows.map((listing) => (
-                <tr key={listing.id} className="hover:bg-muted/50">
-                  <Td className="max-w-80">
+                <li key={listing.id} className="flex flex-col gap-2 p-3">
+                  <div>
                     <Link href={`/internships/${listing.id}`} className="font-medium hover:underline">
                       {listing.title}
                     </Link>
-                    <p className="text-muted-foreground mt-0.5 truncate text-xs">
+                    <p className="text-muted-foreground mt-0.5 text-xs">
                       {listing.company_name} · {CATEGORY_LABELS[listing.category]}
                     </p>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {listing.status !== "active" ? (
-                        <Badge tone="critical">
-                          {listing.status === "unreachable"
-                            ? "Unreachable"
-                            : listing.status === "expired"
-                              ? "Expired"
-                              : "Closed"}
-                        </Badge>
-                      ) : null}
-                      {listing.applicationStatus ? (
-                        <Badge tone="info">{APPLICATION_STATUS_LABELS[listing.applicationStatus]}</Badge>
-                      ) : null}
-                      {listing.repost_count > 0 ? (
-                        <Badge tone="warning">Reposted {listing.repost_count}×</Badge>
-                      ) : null}
-                      {listing.deadline ? <Badge>Deadline {formatDate(listing.deadline)}</Badge> : null}
+                    <p className="text-muted-foreground mt-0.5 text-xs">{placeOf(listing)}</p>
+                  </div>
+                  <ListingBadges listing={listing} />
+                  <VerificationBadge tier={listing.verification_tier} className="self-start" />
+                  <dl className="text-muted-foreground flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+                    <div className="flex items-center gap-2">
+                      <dt>Verification</dt>
+                      <dd>
+                        <ScoreMeter
+                          score={listing.last_verified_at ? listing.verification_score : null}
+                          label="Verification score"
+                        />
+                      </dd>
                     </div>
-                  </Td>
-                  <Td className="text-muted-foreground">
-                    {listing.location || "Not stated"}
-                    {listing.arrangement !== "unknown" ? (
-                      <span className="block text-xs">{ARRANGEMENT_LABELS[listing.arrangement]}</span>
-                    ) : null}
-                  </Td>
-                  <Td className="text-muted-foreground whitespace-nowrap">
-                    {listing.posted_at ? (
-                      formatDate(listing.posted_at)
-                    ) : (
-                      <span title="The source does not state a posting date.">Date not stated</span>
-                    )}
-                    <span className="block text-xs">First seen {relativeDays(listing.first_seen_at)}</span>
-                  </Td>
-                  <Td>
-                    <VerificationBadge tier={listing.verification_tier} />
-                    <span className="text-muted-foreground mt-1 block text-xs">
-                      {listing.last_verified_at
-                        ? `Checked ${relativeDays(listing.last_verified_at)}`
-                        : "Not checked yet"}
-                    </span>
-                  </Td>
-                  <Td>
-                    <ScoreMeter
-                      score={listing.last_verified_at ? listing.verification_score : null}
-                      label="Verification score"
-                    />
-                  </Td>
-                  <Td>
-                    <ScoreMeter score={listing.matchScore} label="Match score" />
-                  </Td>
-                </tr>
+                    <div className="flex items-center gap-2">
+                      <dt>Match</dt>
+                      <dd>
+                        <ScoreMeter score={listing.matchScore} label="Match score" />
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="text-muted-foreground text-xs">
+                    {listing.posted_at
+                      ? `Posted ${formatDate(listing.posted_at)}`
+                      : "Posting date not stated"}{" "}
+                    ·{" "}
+                    {listing.last_verified_at
+                      ? `checked ${relativeDays(listing.last_verified_at)}`
+                      : "not checked yet"}
+                  </p>
+                </li>
               ))}
-            </tbody>
-          </Table>
+            </ul>
+            <div className="hidden md:block">
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Internship</Th>
+                    <Th>Posted</Th>
+                    <Th>Verification</Th>
+                    <Th>Score</Th>
+                    <Th>Match</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((listing) => (
+                    <tr key={listing.id} className="hover:bg-muted/50">
+                      <Td>
+                        <Link href={`/internships/${listing.id}`} className="font-medium hover:underline">
+                          {listing.title}
+                        </Link>
+                        <p className="text-muted-foreground mt-0.5 text-xs">
+                          {listing.company_name} · {CATEGORY_LABELS[listing.category]}
+                        </p>
+                        <p className="text-muted-foreground mt-0.5 text-xs">{placeOf(listing)}</p>
+                        <ListingBadges listing={listing} className="mt-1" />
+                      </Td>
+                      <Td className="text-muted-foreground whitespace-nowrap">
+                        {listing.posted_at ? (
+                          formatDate(listing.posted_at)
+                        ) : (
+                          <span title="The source does not state a posting date.">Date not stated</span>
+                        )}
+                        <span className="block text-xs">
+                          First seen {relativeDays(listing.first_seen_at)}
+                        </span>
+                      </Td>
+                      <Td>
+                        <VerificationBadge tier={listing.verification_tier} />
+                        <span className="text-muted-foreground mt-1 block text-xs">
+                          {listing.last_verified_at
+                            ? `Checked ${relativeDays(listing.last_verified_at)}`
+                            : "Not checked yet"}
+                        </span>
+                      </Td>
+                      <Td>
+                        <ScoreMeter
+                          score={listing.last_verified_at ? listing.verification_score : null}
+                          label="Verification score"
+                        />
+                      </Td>
+                      <Td>
+                        <ScoreMeter score={listing.matchScore} label="Match score" />
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          </>
         )}
       </Card>
 

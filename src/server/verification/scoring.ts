@@ -41,7 +41,7 @@ export const VERIFICATION_WEIGHTS = {
 } as const;
 
 const PENALTY_BY_SEVERITY = { high: 15, medium: 7, low: 3 } as const;
-const MAX_TOTAL_PENALTY = 40;
+export const MAX_TOTAL_PENALTY = 40;
 
 function officialComponent(s: VerificationSignals): ScoreComponent {
   const max = VERIFICATION_WEIGHTS.official;

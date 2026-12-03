@@ -430,10 +430,10 @@ export function computeMatch(
     );
   }
   const verdictText = {
-    strong: "This is a strong match and worth applying to.",
+    strong: "This is a strong match for the stated requirements.",
     good: "This is a good match; a tailored resume should make you competitive.",
     stretch:
-      "This is a stretch: worth applying if the role interests you, and a clear guide to what to learn.",
+      "This is a stretch: you meet part of what is asked, and the gaps are a clear guide to what to learn.",
     poor: "This is a weak match right now.",
   }[verdict];
 

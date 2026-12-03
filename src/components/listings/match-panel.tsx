@@ -63,7 +63,14 @@ function QualificationList({ items, met }: { items: Qualification[]; met: boolea
 }
 
 /** How the user's primary resume compares with this listing's stated requirements. */
-export function MatchPanel({ match }: { match: ListingDetail["match"] }) {
+export function MatchPanel({
+  match,
+  caution,
+}: {
+  match: ListingDetail["match"];
+  /** Set when the posting itself is flagged or closed, so a high match is not read as "apply". */
+  caution?: string | null;
+}) {
   if (!match?.result) {
     return (
       <Card>
@@ -110,6 +117,11 @@ export function MatchPanel({ match }: { match: ListingDetail["match"] }) {
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
+        {caution ? (
+          <p className="bg-warning-surface text-warning rounded-md px-3 py-2 text-[13px]" role="note">
+            {caution}
+          </p>
+        ) : null}
         <p className="text-[13px]">{result.explanation}</p>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -146,7 +158,7 @@ export function MatchPanel({ match }: { match: ListingDetail["match"] }) {
             {result.components.map((component) => (
               <li
                 key={component.key}
-                className="grid grid-cols-[9rem_5.5rem_1fr] items-start gap-3 text-[13px]"
+                className="grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-0.5 text-[13px] sm:grid-cols-[9rem_5.5rem_1fr]"
               >
                 <span className="font-medium">{component.label}</span>
                 <span className="flex items-center gap-2">
@@ -160,7 +172,9 @@ export function MatchPanel({ match }: { match: ListingDetail["match"] }) {
                     className="w-10"
                   />
                 </span>
-                <span className="text-muted-foreground">{component.explanation}</span>
+                <span className="text-muted-foreground col-span-2 sm:col-span-1">
+                  {component.explanation}
+                </span>
               </li>
             ))}
           </ul>

@@ -1,7 +1,7 @@
 import "server-only";
 import { SUBMITTED_STATUSES, VERIFICATION_TIERS, type VerificationTier } from "@/lib/domain/enums";
 import { parseWeeklyReport } from "@/lib/domain/schemas";
-import { addDays, toIsoDate } from "@/lib/dates";
+import { addDays, formatDate, toIsoDate } from "@/lib/dates";
 import type { AppSupabaseClient } from "@/lib/supabase/server";
 import { recommendSkills } from "@/server/roadmap/priorities";
 import { getRoadmap } from "@/server/roadmap/service";
@@ -187,7 +187,7 @@ export async function getDashboard(client: AppSupabaseClient, userId: string, no
   }
   if (nextDeadline?.deadline) {
     nextSteps.push({
-      title: `Deadline ${nextDeadline.deadline}: ${nextDeadline.title}`,
+      title: `Deadline ${formatDate(nextDeadline.deadline)}: ${nextDeadline.title}`,
       detail: `${nextDeadline.company_name} closes soon and you have not applied yet.`,
       href: `/applications/${nextDeadline.id}`,
       action: "Open application",
@@ -205,7 +205,7 @@ export async function getDashboard(client: AppSupabaseClient, userId: string, no
   if (recommendedSkill && hasResume) {
     nextSteps.push({
       title: `Start learning ${recommendedSkill.name}`,
-      detail: `Requested by ${recommendedSkill.listingCount} active internships in your categories and not on your resume yet.`,
+      detail: `Requested by ${recommendedSkill.listingCount} active internship${recommendedSkill.listingCount === 1 ? "" : "s"} in your categories and not on your resume yet.`,
       href: "/roadmap",
       action: "Open roadmap",
     });

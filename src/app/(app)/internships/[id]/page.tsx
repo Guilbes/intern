@@ -77,7 +77,10 @@ export default async function InternshipPage({ params }: PageProps<"/internships
           listing.company_name,
           CATEGORY_LABELS[listing.category],
           listing.location,
-          listing.arrangement !== "unknown" ? ARRANGEMENT_LABELS[listing.arrangement] : null,
+          listing.arrangement !== "unknown" &&
+          listing.location?.trim().toLowerCase() !== ARRANGEMENT_LABELS[listing.arrangement].toLowerCase()
+            ? ARRANGEMENT_LABELS[listing.arrangement]
+            : null,
           listing.compensation,
         ]
           .filter(Boolean)
@@ -133,7 +136,16 @@ export default async function InternshipPage({ params }: PageProps<"/internships
           <VerificationHistory detail={detail} />
         </div>
         <div className="flex flex-col gap-4">
-          <MatchPanel match={detail.match} />
+          <MatchPanel
+            match={detail.match}
+            caution={
+              inactive
+                ? "This posting is no longer open, so the match is shown for reference only."
+                : listing.verification_tier === "stale_or_suspicious"
+                  ? "This posting is flagged as potentially stale or suspicious. The match only compares your resume with what the posting says; it is not a reason to apply. Read the warning signs first."
+                  : null
+            }
+          />
           <Card>
             <CardHeader>
               <div>

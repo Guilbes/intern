@@ -47,7 +47,7 @@ function ListingList({ listings, empty }: { listings: ReportListing[]; empty: st
             </p>
             <p className="text-muted-foreground mt-0.5 text-xs">{listing.reason}</p>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5 text-xs">
+          <div className="flex max-w-full flex-wrap items-center gap-1.5 text-xs">
             <Badge>{listing.tier}</Badge>
             <span className="tabular text-muted-foreground">
               Verification {listing.verificationScore}/100
@@ -137,7 +137,7 @@ export function ReportView({ report }: { report: WeeklyReport }) {
           </ul>
         )}
       </Section>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Section
           title="Most requested skills"
           description="How many active listings in your categories ask for each skill."
@@ -148,14 +148,17 @@ export function ReportView({ report }: { report: WeeklyReport }) {
             <ul className="flex flex-col gap-1.5">
               {report.topSkills.map((skill) => (
                 <li key={skill.slug} className="flex items-center justify-between gap-3 text-[13px]">
-                  <Link href={`/internships?skill=${skill.slug}`} className="truncate hover:underline">
+                  <Link
+                    href={`/internships?skill=${skill.slug}`}
+                    className="min-w-0 truncate hover:underline"
+                  >
                     {skill.name}
                   </Link>
                   <span className="flex shrink-0 items-center gap-2">
                     <Badge tone={skill.haveIt ? "good" : "neutral"}>
                       {skill.haveIt ? "You have it" : "Not on your resume"}
                     </Badge>
-                    <span className="tabular text-muted-foreground w-20 text-right text-xs">
+                    <span className="tabular text-muted-foreground w-16 text-right text-xs">
                       {skill.listingCount} {skill.listingCount === 1 ? "listing" : "listings"}
                     </span>
                   </span>
