@@ -436,6 +436,7 @@ export type Database = {
           locked_at: string | null
           max_attempts: number
           payload: NonNullable<Json>
+          result: Json | null
           run_at: string
           run_id: string | null
           stage: number
@@ -453,6 +454,7 @@ export type Database = {
           locked_at?: string | null
           max_attempts?: number
           payload?: NonNullable<Json>
+          result?: Json | null
           run_at?: string
           run_id?: string | null
           stage?: number
@@ -469,6 +471,7 @@ export type Database = {
           locked_at?: string | null
           max_attempts?: number
           payload?: NonNullable<Json>
+          result?: Json | null
           run_at?: string
           run_id?: string | null
           stage?: number
@@ -1309,6 +1312,7 @@ export type Database = {
           locked_at: string | null
           max_attempts: number
           payload: NonNullable<Json>
+          result: Json | null
           run_at: string
           run_id: string | null
           stage: number
