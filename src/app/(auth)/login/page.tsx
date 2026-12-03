@@ -10,15 +10,28 @@ export const metadata: Metadata = { title: "Sign in" };
 async function LoginForm({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const params = await searchParams;
   const next = typeof params.next === "string" ? safeNextPath(params.next) : undefined;
-  const notice = params.error === "link" ? "That link is invalid or has expired. Sign in or request a new one." : undefined;
-  return <AuthForm action={signIn} fields={["email", "password"]} submitLabel="Sign in" next={next} notice={notice} />;
+  const notice =
+    params.error === "link"
+      ? "That link is invalid or has expired. Sign in or request a new one."
+      : undefined;
+  return (
+    <AuthForm
+      action={signIn}
+      fields={["email", "password"]}
+      submitLabel="Sign in"
+      next={next}
+      notice={notice}
+    />
+  );
 }
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <>
       <h1 className="text-lg font-semibold">Sign in</h1>
-      <p className="mt-1 mb-5 text-[13px] text-muted-foreground">Pick up your internship research where you left it.</p>
+      <p className="text-muted-foreground mt-1 mb-5 text-[13px]">
+        Pick up your internship research where you left it.
+      </p>
       <Suspense fallback={<div className="h-52" />}>
         <LoginForm searchParams={searchParams} />
       </Suspense>

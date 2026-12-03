@@ -4,7 +4,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createNotifications, sendEmail, type NewNotification } from "@/server/notifications/service";
 import { notifyTrackers } from "@/server/research/pipeline";
 
-export type DailyResult = { expiredListings: number; deadlineReminders: number; eventReminders: number; emailsSent: number; purgedRateLimits: number; purgedJobs: number };
+export type DailyResult = {
+  expiredListings: number;
+  deadlineReminders: number;
+  eventReminders: number;
+  emailsSent: number;
+  purgedRateLimits: number;
+  purgedJobs: number;
+};
 
 const REMINDER_DAYS = 3;
 
@@ -24,7 +31,15 @@ export async function runDailyMaintenance(now: Date = new Date()): Promise<Daily
     .lt("deadline", today)
     .select("id, title, company_name");
   if (expireError) throw new Error(`Could not expire listings: ${expireError.message}`);
-  await notifyTrackers(admin, (expired ?? []).map((listing) => ({ listingId: listing.id, title: listing.title, companyName: listing.company_name })), "removed");
+  await notifyTrackers(
+    admin,
+    (expired ?? []).map((listing) => ({
+      listingId: listing.id,
+      title: listing.title,
+      companyName: listing.company_name,
+    })),
+    "removed",
+  );
 
   // 2. Deadlines coming up for applications that have not been submitted yet.
   const { data: dueSoon, error: dueError } = await admin
@@ -65,29 +80,44 @@ export async function runDailyMaintenance(now: Date = new Date()): Promise<Daily
   // One digest email per user who opted in (sent only if an email provider is configured).
   let emailsSent = 0;
   const byUser = new Map<string, NewNotification[]>();
-  for (const notification of created) byUser.set(notification.userId, [...(byUser.get(notification.userId) ?? []), notification]);
+  for (const notification of created)
+    byUser.set(notification.userId, [...(byUser.get(notification.userId) ?? []), notification]);
   if (byUser.size > 0) {
-    const { data: profiles } = await admin.from("profiles").select("id, email_notifications").in("id", [...byUser.keys()]);
+    const { data: profiles } = await admin
+      .from("profiles")
+      .select("id, email_notifications")
+      .in("id", [...byUser.keys()]);
     for (const profile of profiles ?? []) {
       if (!profile.email_notifications) continue;
       const { data: authUser } = await admin.auth.admin.getUserById(profile.id);
       const notices = byUser.get(profile.id) ?? [];
       if (!authUser.user?.email || notices.length === 0) continue;
-      const sent = await sendEmail(authUser.user.email, notices.length === 1 && notices[0] ? notices[0].title : `${notices.length} upcoming internship dates`, notices.map((notice) => `${notice.title}${notice.body ? ` (${notice.body})` : ""}`), {
-        label: "Open your application tracker",
-        path: "/applications",
-      });
+      const sent = await sendEmail(
+        authUser.user.email,
+        notices.length === 1 && notices[0] ? notices[0].title : `${notices.length} upcoming internship dates`,
+        notices.map((notice) => `${notice.title}${notice.body ? ` (${notice.body})` : ""}`),
+        {
+          label: "Open your application tracker",
+          path: "/applications",
+        },
+      );
       if (sent) emailsSent += 1;
     }
   }
 
   // 4. Trim operational tables.
   const { data: purged } = await admin.rpc("purge_expired_rate_limits");
-  const { data: oldJobs } = await admin.from("jobs").delete().in("status", ["succeeded", "failed"]).lt("finished_at", addDays(now, -30).toISOString()).select("id");
+  const { data: oldJobs } = await admin
+    .from("jobs")
+    .delete()
+    .in("status", ["succeeded", "failed"])
+    .lt("finished_at", addDays(now, -30).toISOString())
+    .select("id");
 
   return {
     expiredListings: expired?.length ?? 0,
-    deadlineReminders: created.filter((notification) => notification.dedupeKey.startsWith("deadline:")).length,
+    deadlineReminders: created.filter((notification) => notification.dedupeKey.startsWith("deadline:"))
+      .length,
     eventReminders: created.filter((notification) => notification.dedupeKey.startsWith("event:")).length,
     emailsSent,
     purgedRateLimits: purged ?? 0,

@@ -28,7 +28,13 @@ export async function runAction<T>(
 ): Promise<ActionResult<Normalize<T>>> {
   const session = await requireSession();
   try {
-    if (!(await isWithinRateLimit(`action:${name}:${session.user.id}`, options.limit ?? 60, options.windowSeconds ?? 60))) {
+    if (
+      !(await isWithinRateLimit(
+        `action:${name}:${session.user.id}`,
+        options.limit ?? 60,
+        options.windowSeconds ?? 60,
+      ))
+    ) {
       return fail("You are doing that too quickly. Please wait a moment and try again.");
     }
     return ok((await handler(session)) as Normalize<T>, options.success);

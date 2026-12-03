@@ -42,10 +42,17 @@ describe("heuristic resume extraction", () => {
     expect(profile.contact.links.some((link) => link.includes("linkedin.com"))).toBe(true);
     expect(profile.education[0]?.graduationDate).toBe("May 2027");
     expect(profile.education[0]?.gpa).toBe("3.6");
-    expect(profile.programmingLanguages).toEqual(expect.arrayContaining(["Python", "PowerShell", "SQL & relational databases"]));
-    expect(profile.tools).toEqual(expect.arrayContaining(["Packet analysis (Wireshark)", "Git & version control"]));
+    expect(profile.programmingLanguages).toEqual(
+      expect.arrayContaining(["Python", "PowerShell", "SQL & relational databases"]),
+    );
+    expect(profile.tools).toEqual(
+      expect.arrayContaining(["Packet analysis (Wireshark)", "Git & version control"]),
+    );
     expect(profile.certifications.map((c) => c.name)).toContain("CompTIA A+");
-    expect(profile.experience.map((e) => e.title)).toEqual(["IT Help Desk Assistant", "Computer Lab Monitor"]);
+    expect(profile.experience.map((e) => e.title)).toEqual([
+      "IT Help Desk Assistant",
+      "Computer Lab Monitor",
+    ]);
     expect(profile.experience[0]?.highlights).toHaveLength(3);
     expect(profile.coursework).toContain("Computer Networks");
   });
@@ -59,7 +66,9 @@ describe("heuristic resume extraction", () => {
   });
 
   it("keeps listed skills the taxonomy does not know under their own names", () => {
-    const profile = extractResumeHeuristically("Sam Lee\nSKILLS\nTools: Obsidian, Wireshark\nLanguages: Rust, Python\n");
+    const profile = extractResumeHeuristically(
+      "Sam Lee\nSKILLS\nTools: Obsidian, Wireshark\nLanguages: Rust, Python\n",
+    );
     expect(profile.tools).toEqual(["Packet analysis (Wireshark)", "Obsidian"]);
     expect(profile.programmingLanguages).toEqual(["Python", "Rust"]);
   });
@@ -77,7 +86,9 @@ describe("resume analysis", () => {
   it("reports missing sections for a sparse resume and scores it low", () => {
     const analysis = analyzeResume(EMPTY_RESUME_PROFILE, "", new Date("2026-12-01T00:00:00Z"));
     expect(analysis.completeness).toBeLessThan(30);
-    expect(analysis.missing.map((item) => item.area)).toEqual(expect.arrayContaining(["Contact", "Education"]));
+    expect(analysis.missing.map((item) => item.area)).toEqual(
+      expect.arrayContaining(["Contact", "Education"]),
+    );
     expect(analysis.missing.some((item) => item.severity === "high")).toBe(true);
     expect(analysis.recommendations.length).toBeGreaterThan(0);
   });
@@ -94,8 +105,15 @@ describe("resume analysis", () => {
 describe("resume comparison", () => {
   it("lists what was added and removed between versions", async () => {
     const older = extractResumeHeuristically(await extractResumeText(pdf, PDF_MIME));
-    const newer = { ...older, tools: [...older.tools.filter((tool) => tool !== "Git & version control"), "Splunk"], certifications: [...older.certifications, { name: "CompTIA Network+", issuer: null, date: null }] };
-    const diff = diffResumes({ profile: older, rawText: "one two" }, { profile: newer, rawText: "one two three" });
+    const newer = {
+      ...older,
+      tools: [...older.tools.filter((tool) => tool !== "Git & version control"), "Splunk"],
+      certifications: [...older.certifications, { name: "CompTIA Network+", issuer: null, date: null }],
+    };
+    const diff = diffResumes(
+      { profile: older, rawText: "one two" },
+      { profile: newer, rawText: "one two three" },
+    );
     // Skills are compared by taxonomy entry, so Splunk shows up under its skill name.
     expect(diff.skills.added).toEqual(["SIEM & log analysis"]);
     expect(diff.skills.removed).toEqual(["Git & version control"]);

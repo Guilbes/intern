@@ -8,8 +8,18 @@ import { UserError } from "@/server/action";
  * Add a listing to the user's tracker (or return the existing entry). This only records the user's
  * own intent: nothing is submitted to the employer.
  */
-export async function trackListing(client: AppSupabaseClient, userId: string, listingId: string, status: ApplicationStatus = "saved"): Promise<{ applicationId: string; created: boolean }> {
-  const { data: existing, error: existingError } = await client.from("applications").select("id").eq("user_id", userId).eq("listing_id", listingId).maybeSingle();
+export async function trackListing(
+  client: AppSupabaseClient,
+  userId: string,
+  listingId: string,
+  status: ApplicationStatus = "saved",
+): Promise<{ applicationId: string; created: boolean }> {
+  const { data: existing, error: existingError } = await client
+    .from("applications")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("listing_id", listingId)
+    .maybeSingle();
   if (existingError) throw new Error(`Could not check the tracker: ${existingError.message}`);
   if (existing) return { applicationId: existing.id, created: false };
 
@@ -21,7 +31,12 @@ export async function trackListing(client: AppSupabaseClient, userId: string, li
   if (listingError) throw new Error(`Could not load the internship: ${listingError.message}`);
   if (!listing) throw new UserError("That internship no longer exists.", 404);
 
-  const { data: resume } = await client.from("resume_versions").select("id").eq("user_id", userId).eq("is_primary", true).maybeSingle();
+  const { data: resume } = await client
+    .from("resume_versions")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("is_primary", true)
+    .maybeSingle();
   const { data: created, error } = await client
     .from("applications")
     .insert({

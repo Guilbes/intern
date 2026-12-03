@@ -54,10 +54,18 @@ export function classifyLink(observation: LinkObservation): LinkClassification {
 
   if (status === null) {
     if (failure === "dns") {
-      return { linkStatus: "broken", applicationStatus: "unknown", reason: "The link's domain does not resolve." };
+      return {
+        linkStatus: "broken",
+        applicationStatus: "unknown",
+        reason: "The link's domain does not resolve.",
+      };
     }
     if (failure === "blocked_address") {
-      return { linkStatus: "broken", applicationStatus: "unknown", reason: "The link points to a non-public address." };
+      return {
+        linkStatus: "broken",
+        applicationStatus: "unknown",
+        reason: "The link points to a non-public address.",
+      };
     }
     return {
       linkStatus: "blocked",
@@ -67,7 +75,11 @@ export function classifyLink(observation: LinkObservation): LinkClassification {
   }
 
   if (status === 404 || status === 410) {
-    return { linkStatus: "broken", applicationStatus: "closed", reason: `The page returned HTTP ${status} (removed).` };
+    return {
+      linkStatus: "broken",
+      applicationStatus: "closed",
+      reason: `The page returned HTTP ${status} (removed).`,
+    };
   }
   if (status === 401 || status === 403 || status === 429 || status === 999) {
     return {
@@ -84,13 +96,18 @@ export function classifyLink(observation: LinkObservation): LinkClassification {
     };
   }
   if (status >= 400) {
-    return { linkStatus: "broken", applicationStatus: "unknown", reason: `The page returned HTTP ${status}.` };
+    return {
+      linkStatus: "broken",
+      applicationStatus: "unknown",
+      reason: `The page returned HTTP ${status}.`,
+    };
   }
 
   const requested = safeUrl(observation.requestedUrl);
   const final = safeUrl(observation.finalUrl) ?? requested;
   if (requested && final && requested.href !== final.href) {
-    const landedOnError = final.searchParams.get("error") === "true" || /not[-_]?found|expired|closed/i.test(final.pathname);
+    const landedOnError =
+      final.searchParams.get("error") === "true" || /not[-_]?found|expired|closed/i.test(final.pathname);
     const landedOnGeneric = GENERIC_PATH.test(final.pathname) && !GENERIC_PATH.test(requested.pathname);
     if (landedOnError || landedOnGeneric) {
       return {

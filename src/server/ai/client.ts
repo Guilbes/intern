@@ -40,7 +40,9 @@ export type StructuredRequest<T extends z.ZodType> = {
  * One structured-output call. The response is constrained by a JSON schema on the API side
  * and validated again here, so callers always receive data of the declared shape.
  */
-export async function generateStructured<T extends z.ZodType>(request: StructuredRequest<T>): Promise<z.infer<T>> {
+export async function generateStructured<T extends z.ZodType>(
+  request: StructuredRequest<T>,
+): Promise<z.infer<T>> {
   const jsonSchema = { ...(z.toJSONSchema(request.schema) as Record<string, unknown>) };
   delete jsonSchema.$schema;
   const completion = await client().chat.completions.create({
@@ -49,12 +51,19 @@ export async function generateStructured<T extends z.ZodType>(request: Structure
       { role: "system", content: request.system },
       { role: "user", content: request.user },
     ],
-    response_format: { type: "json_schema", json_schema: { name: request.schemaName, strict: true, schema: jsonSchema } },
+    response_format: {
+      type: "json_schema",
+      json_schema: { name: request.schemaName, strict: true, schema: jsonSchema },
+    },
     max_completion_tokens: request.maxOutputTokens ?? 4000,
   });
   const choice = completion.choices[0];
   if (!choice?.message.content) {
-    throw new Error(choice?.message.refusal ? `The model declined: ${choice.message.refusal}` : "The model returned no content");
+    throw new Error(
+      choice?.message.refusal
+        ? `The model declined: ${choice.message.refusal}`
+        : "The model returned no content",
+    );
   }
   let parsed: unknown;
   try {
@@ -68,7 +77,7 @@ export async function generateStructured<T extends z.ZodType>(request: Structure
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 /** Streams a chat completion as plain text chunks. */
-export async function* streamChat(messages: ChatMessage[], maxOutputTokens = 1500): AsyncGenerator<string> {
+export async function* streamChat(messages: ChatMessage[], maxOutputTokens = 4000): AsyncGenerator<string> {
   const stream = await client().chat.completions.create({
     model: model(),
     messages,
@@ -81,8 +90,12 @@ export async function* streamChat(messages: ChatMessage[], maxOutputTokens = 150
   }
 }
 
-export async function generateText(messages: ChatMessage[], maxOutputTokens = 1500): Promise<string> {
-  const completion = await client().chat.completions.create({ model: model(), messages, max_completion_tokens: maxOutputTokens });
+export async function generateText(messages: ChatMessage[], maxOutputTokens = 4000): Promise<string> {
+  const completion = await client().chat.completions.create({
+    model: model(),
+    messages,
+    max_completion_tokens: maxOutputTokens,
+  });
   const content = completion.choices[0]?.message.content;
   if (!content) throw new Error("The model returned no content");
   return content.trim();
@@ -90,7 +103,8 @@ export async function generateText(messages: ChatMessage[], maxOutputTokens = 15
 
 /** Truncate strings and arrays so a verbose model response cannot fail length validation downstream. */
 export function clipJson(value: unknown, limits: { maxString: number; maxArray: number }): unknown {
-  if (typeof value === "string") return value.length > limits.maxString ? value.slice(0, limits.maxString) : value;
+  if (typeof value === "string")
+    return value.length > limits.maxString ? value.slice(0, limits.maxString) : value;
   if (Array.isArray(value)) return value.slice(0, limits.maxArray).map((item) => clipJson(item, limits));
   if (value && typeof value === "object") {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clipJson(item, limits)]));

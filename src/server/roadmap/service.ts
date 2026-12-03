@@ -9,22 +9,38 @@ import { importanceFor, priorityScore, recommendSkills, type RoadmapSkill } from
 const resourcesSchema = z.array(z.object({ title: z.string(), url: z.string() })).catch([]);
 const projectsSchema = z.array(z.string()).catch([]);
 
-export type Roadmap = { skills: RoadmapSkill[]; recommended: RoadmapSkill[]; totalListings: number; hasResume: boolean };
+export type Roadmap = {
+  skills: RoadmapSkill[];
+  recommended: RoadmapSkill[];
+  totalListings: number;
+  hasResume: boolean;
+};
 
 /** Skill demand from active listings in the user's categories, joined with their own progress. */
 export async function getRoadmap(client: AppSupabaseClient, userId: string): Promise<Roadmap> {
-  const { data: profile, error: profileError } = await client.from("profiles").select("preferred_categories").eq("id", userId).maybeSingle();
+  const { data: profile, error: profileError } = await client
+    .from("profiles")
+    .select("preferred_categories")
+    .eq("id", userId)
+    .maybeSingle();
   if (profileError) throw new Error(`Could not load profile: ${profileError.message}`);
   const categories = profile?.preferred_categories?.length ? profile.preferred_categories : null;
 
-  let countQuery = client.from("internship_listings").select("id", { count: "exact", head: true }).eq("status", "active");
+  let countQuery = client
+    .from("internship_listings")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "active");
   if (categories) countQuery = countQuery.in("category", categories);
 
   const [skillsResult, demandResult, progressResult, resumeSkillsResult, countResult] = await Promise.all([
     client.from("skills").select("*").order("name"),
     client.rpc("get_skill_demand", categories ? { p_categories: categories } : {}),
     client.from("user_skill_progress").select("*").eq("user_id", userId),
-    client.from("resume_skills").select("name, skill_id, resume_versions!inner(is_primary)").eq("user_id", userId).eq("resume_versions.is_primary", true),
+    client
+      .from("resume_skills")
+      .select("name, skill_id, resume_versions!inner(is_primary)")
+      .eq("user_id", userId)
+      .eq("resume_versions.is_primary", true),
     countQuery,
   ]);
   for (const result of [skillsResult, demandResult, progressResult, resumeSkillsResult, countResult]) {
@@ -65,17 +81,42 @@ export async function getRoadmap(client: AppSupabaseClient, userId: string): Pro
     return { ...base, priority: priorityScore(base) };
   });
 
-  return { skills, recommended: recommendSkills(skills), totalListings, hasResume: (resumeSkillsResult.data ?? []).length > 0 };
+  return {
+    skills,
+    recommended: recommendSkills(skills),
+    totalListings,
+    hasResume: (resumeSkillsResult.data ?? []).length > 0,
+  };
 }
 
 /** Record this week's standing so qualification progress can be charted over time. */
-export async function upsertProgressSnapshot(client: AppSupabaseClient, userId: string, now: Date = new Date()): Promise<void> {
+export async function upsertProgressSnapshot(
+  client: AppSupabaseClient,
+  userId: string,
+  now: Date = new Date(),
+): Promise<void> {
   const [progress, goals, certifications, matches, applications, profile] = await Promise.all([
     client.from("user_skill_progress").select("status").eq("user_id", userId),
-    client.from("learning_goals").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "completed"),
-    client.from("user_certifications").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "earned"),
-    client.from("resume_matches").select("score, internship_listings!inner(status)").eq("user_id", userId).eq("internship_listings.status", "active"),
-    client.from("applications").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", [...SUBMITTED_STATUSES]),
+    client
+      .from("learning_goals")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("status", "completed"),
+    client
+      .from("user_certifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("status", "earned"),
+    client
+      .from("resume_matches")
+      .select("score, internship_listings!inner(status)")
+      .eq("user_id", userId)
+      .eq("internship_listings.status", "active"),
+    client
+      .from("applications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .in("status", [...SUBMITTED_STATUSES]),
     client.from("profiles").select("strong_match_threshold").eq("id", userId).maybeSingle(),
   ]);
   for (const result of [progress, goals, certifications, matches, applications, profile]) {
@@ -91,7 +132,9 @@ export async function upsertProgressSnapshot(client: AppSupabaseClient, userId: 
       skills_learning: (progress.data ?? []).filter((row) => row.status === "learning").length,
       goals_completed: goals.count ?? 0,
       certifications_earned: certifications.count ?? 0,
-      average_match_score: scores.length ? Number((scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(2)) : null,
+      average_match_score: scores.length
+        ? Number((scores.reduce((sum, score) => sum + score, 0) / scores.length).toFixed(2))
+        : null,
       qualified_listings: scores.filter((score) => score >= threshold).length,
       applications_submitted: applications.count ?? 0,
       updated_at: now.toISOString(),

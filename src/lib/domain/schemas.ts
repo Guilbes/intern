@@ -169,7 +169,9 @@ export const resumeAnalysisSchema = z.object({
   generatedAt: z.string(),
   method: z.enum(["llm", "heuristic"]),
   completeness: z.number().min(0).max(100),
-  missing: z.array(z.object({ area: z.string(), detail: z.string(), severity: z.enum(["high", "medium", "low"]) })),
+  missing: z.array(
+    z.object({ area: z.string(), detail: z.string(), severity: z.enum(["high", "medium", "low"]) }),
+  ),
   strengths: z.array(z.string()),
   recommendations: z.array(z.string()),
   stats: z.object({
@@ -222,7 +224,9 @@ export const weeklyReportSchema = z.object({
       confidence: z.string(),
     }),
   ),
-  topSkills: z.array(z.object({ name: z.string(), slug: z.string(), listingCount: z.number(), haveIt: z.boolean() })),
+  topSkills: z.array(
+    z.object({ name: z.string(), slug: z.string(), listingCount: z.number(), haveIt: z.boolean() }),
+  ),
   recommendedSkills: z.array(z.object({ name: z.string(), slug: z.string(), reason: z.string() })),
   applyNext: z.array(reportListingSchema),
   notes: z.array(z.string()),

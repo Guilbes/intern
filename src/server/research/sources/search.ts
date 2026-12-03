@@ -15,7 +15,12 @@ function isoOrNull(value: string | null | undefined): string | null {
 
 const tavilySchema = z.object({
   results: z.array(
-    z.object({ title: z.string().nullish(), url: z.string(), content: z.string().nullish(), published_date: z.string().nullish() }),
+    z.object({
+      title: z.string().nullish(),
+      url: z.string(),
+      content: z.string().nullish(),
+      published_date: z.string().nullish(),
+    }),
   ),
 });
 
@@ -32,7 +37,12 @@ const braveSchema = z.object({
   web: z
     .object({
       results: z.array(
-        z.object({ title: z.string().nullish(), url: z.string(), description: z.string().nullish(), page_age: z.string().nullish() }),
+        z.object({
+          title: z.string().nullish(),
+          url: z.string(),
+          description: z.string().nullish(),
+          page_age: z.string().nullish(),
+        }),
       ),
     })
     .nullish(),
@@ -42,12 +52,19 @@ export function parseBraveResponse(data: unknown): WebSearchResult[] {
   return (braveSchema.parse(data).web?.results ?? []).map((result) => ({
     title: (result.title ?? "").replace(/<[^>]+>/g, "").trim(),
     url: result.url,
-    snippet: (result.description ?? "").replace(/<[^>]+>/g, "").trim().slice(0, 1200),
+    snippet: (result.description ?? "")
+      .replace(/<[^>]+>/g, "")
+      .trim()
+      .slice(0, 1200),
     publishedAt: isoOrNull(result.page_age),
   }));
 }
 
-async function searchTavily(apiKey: string, query: string, options: WebSearchOptions): Promise<WebSearchResponse> {
+async function searchTavily(
+  apiKey: string,
+  query: string,
+  options: WebSearchOptions,
+): Promise<WebSearchResponse> {
   const response = await fetchJson("https://api.tavily.com/search", {
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}` },
@@ -67,10 +84,20 @@ async function searchTavily(apiKey: string, query: string, options: WebSearchOpt
   }
 }
 
-async function searchBrave(apiKey: string, query: string, options: WebSearchOptions): Promise<WebSearchResponse> {
-  const siteFilter = options.includeDomains?.length ? ` (${options.includeDomains.map((domain) => `site:${domain}`).join(" OR ")})` : "";
-  const params = new URLSearchParams({ q: `${query}${siteFilter}`, count: String(Math.min(options.maxResults ?? 10, 20)) });
-  if (options.recencyDays) params.set("freshness", options.recencyDays <= 7 ? "pw" : options.recencyDays <= 31 ? "pm" : "py");
+async function searchBrave(
+  apiKey: string,
+  query: string,
+  options: WebSearchOptions,
+): Promise<WebSearchResponse> {
+  const siteFilter = options.includeDomains?.length
+    ? ` (${options.includeDomains.map((domain) => `site:${domain}`).join(" OR ")})`
+    : "";
+  const params = new URLSearchParams({
+    q: `${query}${siteFilter}`,
+    count: String(Math.min(options.maxResults ?? 10, 20)),
+  });
+  if (options.recencyDays)
+    params.set("freshness", options.recencyDays <= 7 ? "pw" : options.recencyDays <= 31 ? "pm" : "py");
   const response = await fetchJson(`https://api.search.brave.com/res/v1/web/search?${params.toString()}`, {
     headers: { "x-subscription-token": apiKey },
   });

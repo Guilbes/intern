@@ -7,7 +7,12 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Meter } from "@/components/ui/misc";
-import { CATEGORY_LABELS, INTERNSHIP_CATEGORIES, type InternshipCategory, type Tone } from "@/lib/domain/enums";
+import {
+  CATEGORY_LABELS,
+  INTERNSHIP_CATEGORIES,
+  type InternshipCategory,
+  type Tone,
+} from "@/lib/domain/enums";
 import type { RunProgress } from "@/server/research/trigger";
 
 const POLL_MS = 3000;
@@ -20,9 +25,19 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   failed: { label: "Failed", tone: "critical" },
 };
 
-const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+const timeFormat = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+  second: "2-digit",
+});
 
-export function ResearchConsole({ initialRunId, defaultCategories }: { initialRunId: string | null; defaultCategories: InternshipCategory[] }) {
+export function ResearchConsole({
+  initialRunId,
+  defaultCategories,
+}: {
+  initialRunId: string | null;
+  defaultCategories: InternshipCategory[];
+}) {
   const router = useRouter();
   const [runId, setRunId] = useState(initialRunId);
   const [progress, setProgress] = useState<RunProgress | null>(null);
@@ -80,7 +95,11 @@ export function ResearchConsole({ initialRunId, defaultCategories }: { initialRu
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ categories: [...selected] }),
       });
-      const body = (await response.json().catch(() => null)) as { runId?: string; alreadyRunning?: boolean; error?: string } | null;
+      const body = (await response.json().catch(() => null)) as {
+        runId?: string;
+        alreadyRunning?: boolean;
+        error?: string;
+      } | null;
       if (!response.ok || !body?.runId) {
         toast.error(body?.error ?? "Research could not be started.");
         return;
@@ -105,18 +124,28 @@ export function ResearchConsole({ initialRunId, defaultCategories }: { initialRu
     });
   }
 
-  const status = progress ? (STATUS[progress.run.status] ?? { label: progress.run.status, tone: "neutral" as Tone }) : null;
+  const status = progress
+    ? (STATUS[progress.run.status] ?? { label: progress.run.status, tone: "neutral" as Tone })
+    : null;
   const stats = progress?.run.stats ?? {};
 
   return (
     <div className="flex flex-col gap-5">
       <fieldset disabled={starting || isOpen}>
         <legend className="text-[13px] font-medium">Categories to research</legend>
-        <p className="text-xs text-muted-foreground">Official company feeds are always checked for every category. The selection narrows web and USAJOBS searches.</p>
+        <p className="text-muted-foreground text-xs">
+          Official company feeds are always checked for every category. The selection narrows web and USAJOBS
+          searches.
+        </p>
         <div className="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
           {INTERNSHIP_CATEGORIES.map((category) => (
             <label key={category} className="flex items-center gap-2 text-[13px]">
-              <input type="checkbox" checked={selected.has(category)} onChange={() => toggle(category)} className="size-4 accent-[var(--primary)]" />
+              <input
+                type="checkbox"
+                checked={selected.has(category)}
+                onChange={() => toggle(category)}
+                className="size-4 accent-[var(--primary)]"
+              />
               {CATEGORY_LABELS[category]}
             </label>
           ))}
@@ -127,34 +156,51 @@ export function ResearchConsole({ initialRunId, defaultCategories }: { initialRu
           {starting || isOpen ? <LoaderCircle className="animate-spin" aria-hidden /> : <Play aria-hidden />}
           {isOpen ? "Research in progress" : "Start research now"}
         </Button>
-        {selected.size === 0 ? <span className="text-xs text-muted-foreground">Select at least one category.</span> : null}
+        {selected.size === 0 ? (
+          <span className="text-muted-foreground text-xs">Select at least one category.</span>
+        ) : null}
       </div>
 
       {runId ? (
-        <div className="rounded-md border border-border" aria-live="polite">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2.5">
+        <div className="border-border rounded-md border" aria-live="polite">
+          <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-3 py-2.5">
             <div className="flex items-center gap-2 text-[13px] font-medium">
               {status ? (
                 <Badge tone={status.tone}>
-                  {isOpen ? <LoaderCircle className="animate-spin" aria-hidden /> : progress?.run.status === "succeeded" ? <CircleCheck aria-hidden /> : <CircleAlert aria-hidden />}
+                  {isOpen ? (
+                    <LoaderCircle className="animate-spin" aria-hidden />
+                  ) : progress?.run.status === "succeeded" ? (
+                    <CircleCheck aria-hidden />
+                  ) : (
+                    <CircleAlert aria-hidden />
+                  )}
                   {status.label}
                 </Badge>
               ) : (
                 <Badge>Loading…</Badge>
               )}
-              {progress ? <span className="text-muted-foreground">{progress.run.trigger === "scheduled" ? "Weekly run" : "Manual run"}</span> : null}
+              {progress ? (
+                <span className="text-muted-foreground">
+                  {progress.run.trigger === "scheduled" ? "Weekly run" : "Manual run"}
+                </span>
+              ) : null}
             </div>
             {progress && progress.jobs.total > 0 ? (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="text-muted-foreground flex items-center gap-2 text-xs">
                 <span className="tabular">
                   {progress.jobs.done} of {progress.jobs.total} steps
                 </span>
-                <Meter value={progress.jobs.done} max={progress.jobs.total} label="Research progress" className="w-28" />
+                <Meter
+                  value={progress.jobs.done}
+                  max={progress.jobs.total}
+                  label="Research progress"
+                  className="w-28"
+                />
               </div>
             ) : null}
           </div>
           {progress && !isOpen ? (
-            <dl className="grid grid-cols-2 gap-3 border-b border-border px-3 py-3 text-[13px] sm:grid-cols-5">
+            <dl className="border-border grid grid-cols-2 gap-3 border-b px-3 py-3 text-[13px] sm:grid-cols-5">
               {(
                 [
                   ["New listings", stats.newListings],
@@ -165,29 +211,47 @@ export function ResearchConsole({ initialRunId, defaultCategories }: { initialRu
                 ] as const
               ).map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dt className="text-muted-foreground text-xs">{label}</dt>
                   <dd className="tabular text-lg font-semibold">{value ?? 0}</dd>
                 </div>
               ))}
             </dl>
           ) : null}
-          {progress?.run.error ? <p className="border-b border-border px-3 py-2 text-xs text-critical">{progress.run.error}</p> : null}
-          {pollError ? <p className="border-b border-border px-3 py-2 text-xs text-muted-foreground">{pollError}</p> : null}
+          {progress?.run.error ? (
+            <p className="border-border text-critical border-b px-3 py-2 text-xs">{progress.run.error}</p>
+          ) : null}
+          {pollError ? (
+            <p className="border-border text-muted-foreground border-b px-3 py-2 text-xs">{pollError}</p>
+          ) : null}
           <ol className="max-h-72 overflow-y-auto px-3 py-2 font-mono text-xs leading-relaxed">
             {progress?.events.length ? (
               progress.events.map((event) => (
                 <li key={event.id} className="flex gap-3 py-0.5">
-                  <time className="tabular shrink-0 text-subtle-foreground" dateTime={event.createdAt} suppressHydrationWarning>
+                  <time
+                    className="tabular text-subtle-foreground shrink-0"
+                    dateTime={event.createdAt}
+                    suppressHydrationWarning
+                  >
                     {timeFormat.format(new Date(event.createdAt))}
                   </time>
-                  <span className={event.level === "error" ? "text-critical" : event.level === "warn" ? "text-warning" : undefined}>
+                  <span
+                    className={
+                      event.level === "error"
+                        ? "text-critical"
+                        : event.level === "warn"
+                          ? "text-warning"
+                          : undefined
+                    }
+                  >
                     {event.level !== "info" ? `${event.level.toUpperCase()}: ` : ""}
                     {event.message}
                   </span>
                 </li>
               ))
             ) : (
-              <li className="py-1 text-muted-foreground">{progress ? "No activity recorded yet." : "Loading activity…"}</li>
+              <li className="text-muted-foreground py-1">
+                {progress ? "No activity recorded yet." : "Loading activity…"}
+              </li>
             )}
           </ol>
         </div>

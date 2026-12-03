@@ -50,29 +50,54 @@ function officialComponent(s: VerificationSignals): ScoreComponent {
     return { ...base, points: max, explanation: "Read directly from the employer's own job feed." };
   }
   if (s.onOfficialSite === true) {
-    return { ...base, points: 20, explanation: "Found elsewhere and then confirmed on the company's own careers site." };
+    return {
+      ...base,
+      points: 20,
+      explanation: "Found elsewhere and then confirmed on the company's own careers site.",
+    };
   }
   if (s.onOfficialSite === false) {
-    return { ...base, points: 0, explanation: "The posting could not be found on the company's own careers site." };
+    return {
+      ...base,
+      points: 0,
+      explanation: "The posting could not be found on the company's own careers site.",
+    };
   }
-  if (s.sourceType === "company_ats" || s.sourceType === "company_site" || s.sourceType === "government_board") {
+  if (
+    s.sourceType === "company_ats" ||
+    s.sourceType === "company_site" ||
+    s.sourceType === "government_board"
+  ) {
     return {
       ...base,
       points: 12,
-      explanation: "Originally from an official source, but it could not be re-confirmed there in this check.",
+      explanation:
+        "Originally from an official source, but it could not be re-confirmed there in this check.",
     };
   }
   if (s.sourceType === "university_board") {
-    return { ...base, points: 10, explanation: "Listed on a university board; not yet confirmed on the company's site." };
+    return {
+      ...base,
+      points: 10,
+      explanation: "Listed on a university board; not yet confirmed on the company's site.",
+    };
   }
-  return { ...base, points: 4, explanation: "Seen only on a job board or in search results; not confirmed on the company's site." };
+  return {
+    ...base,
+    points: 4,
+    explanation: "Seen only on a job board or in search results; not confirmed on the company's site.",
+  };
 }
 
 function openStatusComponent(s: VerificationSignals): ScoreComponent {
   const max = VERIFICATION_WEIGHTS.openStatus;
   const base = { key: "open_status", label: "Confirmed open for applications", max };
   if (s.applicationStatus === "closed" || s.inLiveFeed === false) {
-    return { ...base, points: 0, explanation: "The posting is closed or has been removed from the official feed." };
+    return {
+      ...base,
+      points: 0,
+      explanation: "The posting is closed or has been removed from the official feed.",
+    };
   }
   if (s.inLiveFeed === true) {
     return { ...base, points: max, explanation: "Currently present in the employer's live job feed." };
@@ -88,11 +113,23 @@ function linkComponent(s: VerificationSignals): ScoreComponent {
   const base = { key: "link", label: "Working application link", max };
   switch (s.linkStatus) {
     case "working":
-      return { ...base, points: max, explanation: "The application link loads. This alone does not prove active hiring." };
+      return {
+        ...base,
+        points: max,
+        explanation: "The application link loads. This alone does not prove active hiring.",
+      };
     case "blocked":
-      return { ...base, points: 6, explanation: "The site blocked the automated check, so the link is untested." };
+      return {
+        ...base,
+        points: 6,
+        explanation: "The site blocked the automated check, so the link is untested.",
+      };
     case "redirected_generic":
-      return { ...base, points: 3, explanation: "The link redirects to a general page rather than this posting." };
+      return {
+        ...base,
+        points: 3,
+        explanation: "The link redirects to a general page rather than this posting.",
+      };
     case "unchecked":
       return { ...base, points: 0, explanation: "The link has not been checked yet." };
     case "broken":
@@ -141,7 +178,8 @@ function evidenceComponent(s: VerificationSignals): ScoreComponent {
 function repostComponent(s: VerificationSignals): ScoreComponent {
   const max = VERIFICATION_WEIGHTS.repost;
   const base = { key: "repost", label: "Reposting history", max };
-  if (s.repostCount === 0) return { ...base, points: max, explanation: "No reposts of this role have been observed." };
+  if (s.repostCount === 0)
+    return { ...base, points: max, explanation: "No reposts of this role have been observed." };
   if (s.repostCount === 1) return { ...base, points: 2, explanation: "This role has been reposted once." };
   return { ...base, points: 0, explanation: `This role has been reposted ${s.repostCount} times.` };
 }
@@ -150,21 +188,39 @@ function consistencyComponent(s: VerificationSignals): ScoreComponent {
   const max = VERIFICATION_WEIGHTS.consistency;
   const base = { key: "consistency", label: "Consistency across sources", max };
   if (s.crossSourceConsistent === true) {
-    return { ...base, points: max, explanation: `Seen on ${s.sourceCount} sources that agree with the official posting.` };
+    return {
+      ...base,
+      points: max,
+      explanation: `Seen on ${s.sourceCount} sources that agree with the official posting.`,
+    };
   }
   if (s.crossSourceConsistent === false) {
     return { ...base, points: 0, explanation: "Job-board copies do not match the company's own site." };
   }
   if (s.inLiveFeed === true) {
-    return { ...base, points: max, explanation: "The official feed is the reference; there are no conflicting copies." };
+    return {
+      ...base,
+      points: max,
+      explanation: "The official feed is the reference; there are no conflicting copies.",
+    };
   }
-  return { ...base, points: 2, explanation: "Only one source is known, so there is nothing to compare against." };
+  return {
+    ...base,
+    points: 2,
+    explanation: "Only one source is known, so there is nothing to compare against.",
+  };
 }
 
-function decideTier(s: VerificationSignals, ageDays: number | null): { tier: VerificationTier; reason: string } {
+function decideTier(
+  s: VerificationSignals,
+  ageDays: number | null,
+): { tier: VerificationTier; reason: string } {
   const highFlag = s.flags.find((flag) => flag.severity === "high");
   if (s.applicationStatus === "closed" || s.inLiveFeed === false) {
-    return { tier: "stale_or_suspicious", reason: "The posting is closed or was removed from the official feed." };
+    return {
+      tier: "stale_or_suspicious",
+      reason: "The posting is closed or was removed from the official feed.",
+    };
   }
   if (s.linkStatus === "broken") {
     return { tier: "stale_or_suspicious", reason: "The application link is broken." };
@@ -173,11 +229,15 @@ function decideTier(s: VerificationSignals, ageDays: number | null): { tier: Ver
     return { tier: "stale_or_suspicious", reason: `Warning sign: ${highFlag.detail}` };
   }
   if (ageDays !== null && ageDays > 150 && s.inLiveFeed !== true) {
-    return { tier: "stale_or_suspicious", reason: `The posting is ${ageDays} days old and could not be confirmed as still open.` };
+    return {
+      tier: "stale_or_suspicious",
+      reason: `The posting is ${ageDays} days old and could not be confirmed as still open.`,
+    };
   }
 
   const confirmedOfficial =
-    s.inLiveFeed === true || (s.onOfficialSite === true && s.linkStatus === "working" && s.applicationStatus === "open");
+    s.inLiveFeed === true ||
+    (s.onOfficialSite === true && s.linkStatus === "working" && s.applicationStatus === "open");
 
   if (confirmedOfficial && s.evidence.verifiedHire > 0) {
     return {
@@ -187,7 +247,10 @@ function decideTier(s: VerificationSignals, ageDays: number | null): { tier: Ver
     };
   }
   if (confirmedOfficial) {
-    return { tier: "verified_active_posting", reason: "The posting is confirmed live on the company's own careers system." };
+    return {
+      tier: "verified_active_posting",
+      reason: "The posting is confirmed live on the company's own careers system.",
+    };
   }
   if (s.evidence.verifiedHire + s.evidence.recruiting > 0) {
     return {

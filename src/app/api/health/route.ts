@@ -10,6 +10,9 @@ export async function GET() {
     return NextResponse.json({ status: "ok" }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     console.error("health check failed:", error);
-    return NextResponse.json({ status: "unavailable" }, { status: 503, headers: { "cache-control": "no-store" } });
+    return NextResponse.json(
+      { status: "unavailable" },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
   }
 }

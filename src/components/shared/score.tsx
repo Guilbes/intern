@@ -6,9 +6,17 @@ function toneFor(score: number): "good" | "warning" | "critical" {
 }
 
 /** A 0–100 score as a number plus a small meter. */
-export function ScoreMeter({ score, label, className }: { score: number | null; label: string; className?: string }) {
+export function ScoreMeter({
+  score,
+  label,
+  className,
+}: {
+  score: number | null;
+  label: string;
+  className?: string;
+}) {
   if (score === null) {
-    return <span className={cn("text-xs text-subtle-foreground", className)}>Not scored</span>;
+    return <span className={cn("text-subtle-foreground text-xs", className)}>Not scored</span>;
   }
   return (
     <div className={cn("flex min-w-20 items-center gap-2", className)}>

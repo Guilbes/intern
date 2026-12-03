@@ -17,16 +17,16 @@ function DiffCard({ title, diff }: { title: string; diff: ListDiff }) {
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <span className="text-xs text-muted-foreground">{diff.unchanged} unchanged</span>
+        <span className="text-muted-foreground text-xs">{diff.unchanged} unchanged</span>
       </CardHeader>
       <CardContent>
         {diff.added.length === 0 && diff.removed.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">No changes.</p>
+          <p className="text-muted-foreground text-[13px]">No changes.</p>
         ) : (
           <ul className="flex flex-col gap-1.5 text-[13px]">
             {diff.added.map((item) => (
               <li key={`a-${item}`} className="flex items-start gap-2">
-                <Plus className="mt-0.5 size-3.5 shrink-0 text-good" aria-hidden />
+                <Plus className="text-good mt-0.5 size-3.5 shrink-0" aria-hidden />
                 <span>
                   <span className="sr-only">Added: </span>
                   {item}
@@ -34,8 +34,8 @@ function DiffCard({ title, diff }: { title: string; diff: ListDiff }) {
               </li>
             ))}
             {diff.removed.map((item) => (
-              <li key={`r-${item}`} className="flex items-start gap-2 text-muted-foreground">
-                <Minus className="mt-0.5 size-3.5 shrink-0 text-critical" aria-hidden />
+              <li key={`r-${item}`} className="text-muted-foreground flex items-start gap-2">
+                <Minus className="text-critical mt-0.5 size-3.5 shrink-0" aria-hidden />
                 <span className="line-through">
                   <span className="sr-only">Removed: </span>
                   {item}
@@ -64,11 +64,17 @@ export default async function CompareResumesPage({ searchParams }: PageProps<"/r
   if (!older || !newer) notFound();
 
   const same = older.id === newer.id;
-  const diff = diffResumes({ profile: parseResumeProfile(older.profile), rawText: older.raw_text }, { profile: parseResumeProfile(newer.profile), rawText: newer.raw_text });
+  const diff = diffResumes(
+    { profile: parseResumeProfile(older.profile), rawText: older.raw_text },
+    { profile: parseResumeProfile(newer.profile), rawText: newer.raw_text },
+  );
 
   return (
     <>
-      <Link href="/resumes" className="mb-3 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+      <Link
+        href="/resumes"
+        className="text-muted-foreground hover:text-foreground mb-3 inline-flex items-center gap-1 text-xs"
+      >
         <ArrowLeft className="size-3" aria-hidden /> Resume Center
       </Link>
       <PageHeader
@@ -76,7 +82,9 @@ export default async function CompareResumesPage({ searchParams }: PageProps<"/r
         description={`From "${older.label}" (${formatDate(older.created_at)}) to "${newer.label}" (${formatDate(newer.created_at)}). Length: ${diff.wordCount.before} → ${diff.wordCount.after} words.`}
       />
       {same ? (
-        <p className="text-[13px] text-muted-foreground">You selected the same version twice. Go back and pick two different versions.</p>
+        <p className="text-muted-foreground text-[13px]">
+          You selected the same version twice. Go back and pick two different versions.
+        </p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <DiffCard title="Skills" diff={diff.skills} />

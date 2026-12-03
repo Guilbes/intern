@@ -13,7 +13,11 @@ export type ResumeDiff = {
   wordCount: { before: number; after: number };
 };
 
-function diffLists(before: string[], after: string[], keyOf: (value: string) => string = (value) => value.trim().toLowerCase()): ListDiff {
+function diffLists(
+  before: string[],
+  after: string[],
+  keyOf: (value: string) => string = (value) => value.trim().toLowerCase(),
+): ListDiff {
   const beforeMap = new Map(before.map((value) => [keyOf(value), value]));
   const afterMap = new Map(after.map((value) => [keyOf(value), value]));
   const added = [...afterMap].filter(([key]) => !beforeMap.has(key)).map(([, value]) => value);
@@ -22,7 +26,12 @@ function diffLists(before: string[], after: string[], keyOf: (value: string) => 
 }
 
 function allSkills(profile: ResumeProfile): string[] {
-  return [...profile.technicalSkills, ...profile.programmingLanguages, ...profile.operatingSystems, ...profile.tools];
+  return [
+    ...profile.technicalSkills,
+    ...profile.programmingLanguages,
+    ...profile.operatingSystems,
+    ...profile.tools,
+  ];
 }
 
 function countWords(text: string | null): number {
@@ -41,8 +50,15 @@ export function diffResumes(
       added: skills.added.map((name) => skillDisplayName(skillKey(name), name)),
       removed: skills.removed.map((name) => skillDisplayName(skillKey(name), name)),
     },
-    certifications: diffLists(older.profile.certifications.map((c) => c.name), newer.profile.certifications.map((c) => c.name), skillKey),
-    projects: diffLists(older.profile.projects.map((p) => p.name), newer.profile.projects.map((p) => p.name)),
+    certifications: diffLists(
+      older.profile.certifications.map((c) => c.name),
+      newer.profile.certifications.map((c) => c.name),
+      skillKey,
+    ),
+    projects: diffLists(
+      older.profile.projects.map((p) => p.name),
+      newer.profile.projects.map((p) => p.name),
+    ),
     experience: diffLists(
       older.profile.experience.map((e) => [e.title, e.organization].filter(Boolean).join(" at ")),
       newer.profile.experience.map((e) => [e.title, e.organization].filter(Boolean).join(" at ")),

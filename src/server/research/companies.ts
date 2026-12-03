@@ -30,7 +30,11 @@ export async function findOrCreateCompany(
     if (byAts) return byAts;
   }
 
-  const { data: byName, error: nameError } = await admin.from("companies").select("*").eq("normalized_name", normalized).maybeSingle();
+  const { data: byName, error: nameError } = await admin
+    .from("companies")
+    .select("*")
+    .eq("normalized_name", normalized)
+    .maybeSingle();
   if (nameError) throw new Error(`Company lookup failed: ${nameError.message}`);
   if (byName) {
     // Learn the careers system of a company first seen on a job board.
@@ -67,7 +71,11 @@ export async function findOrCreateCompany(
   if (insertError) {
     // Another worker may have created it between the lookup and the insert.
     if (insertError.code === "23505") {
-      const { data: raced } = await admin.from("companies").select("*").eq("normalized_name", normalized).maybeSingle();
+      const { data: raced } = await admin
+        .from("companies")
+        .select("*")
+        .eq("normalized_name", normalized)
+        .maybeSingle();
       if (raced) return raced;
     }
     throw new Error(`Could not create company: ${insertError.message}`);

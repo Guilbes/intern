@@ -43,7 +43,10 @@ export function assessEvidenceConfidence(facts: EvidenceFacts): ConfidenceLevel 
   ) {
     return "high";
   }
-  if ((facts.isOfficialSource && (fairlyRecent || ageDays === null)) || (facts.explicitHireStatement && fairlyRecent)) {
+  if (
+    (facts.isOfficialSource && (fairlyRecent || ageDays === null)) ||
+    (facts.explicitHireStatement && fairlyRecent)
+  ) {
     return facts.method === "heuristic" && !facts.isOfficialSource ? "low" : "medium";
   }
   return "low";
@@ -76,7 +79,12 @@ export function summarizeEvidence(records: readonly EvidenceRecord[], now: Date)
     summary.total += 1;
     const reference = new Date(record.published_at ?? record.collected_at);
     const ageDays = daysBetween(reference, now);
-    if (record.confidence === "high" && HIRE_TYPES.includes(record.evidence_type) && record.published_at && ageDays <= 365) {
+    if (
+      record.confidence === "high" &&
+      HIRE_TYPES.includes(record.evidence_type) &&
+      record.published_at &&
+      ageDays <= 365
+    ) {
       summary.verifiedHire += 1;
     } else if (record.confidence !== "low" && ageDays <= 548) {
       summary.recruiting += 1;

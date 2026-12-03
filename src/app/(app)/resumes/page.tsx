@@ -21,7 +21,9 @@ export default async function ResumesPage() {
   const { supabase, user } = await requireSession();
   const { data: versions, error } = await supabase
     .from("resume_versions")
-    .select("id, label, original_filename, file_size, is_primary, parse_status, parse_error, extraction_method, analysis, created_at, resume_skills(count)")
+    .select(
+      "id, label, original_filename, file_size, is_primary, parse_status, parse_error, extraction_method, analysis, created_at, resume_skills(count)",
+    )
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Could not load resumes: ${error.message}`);
@@ -29,7 +31,10 @@ export default async function ResumesPage() {
 
   return (
     <>
-      <PageHeader title="Resume Center" description="Upload resume versions, review what was extracted, and choose which one internships are matched against." />
+      <PageHeader
+        title="Resume Center"
+        description="Upload resume versions, review what was extracted, and choose which one internships are matched against."
+      />
 
       <Card>
         <CardHeader>
@@ -51,11 +56,17 @@ export default async function ResumesPage() {
         <CardHeader>
           <div>
             <CardTitle>Versions</CardTitle>
-            <CardDescription>The primary version is the one used for match scores, the roadmap and the assistant.</CardDescription>
+            <CardDescription>
+              The primary version is the one used for match scores, the roadmap and the assistant.
+            </CardDescription>
           </div>
         </CardHeader>
         {versions.length === 0 ? (
-          <EmptyState icon={FileText} title="No resumes yet" description="Upload your current resume above. You can add newer versions later and compare them." />
+          <EmptyState
+            icon={FileText}
+            title="No resumes yet"
+            description="Upload your current resume above. You can add newer versions later and compare them."
+          />
         ) : (
           <Table>
             <thead>
@@ -84,14 +95,16 @@ export default async function ResumesPage() {
                           <Star aria-hidden /> Primary
                         </Badge>
                       ) : null}
-                      <p className="mt-0.5 max-w-64 truncate text-xs text-muted-foreground">
+                      <p className="text-muted-foreground mt-0.5 max-w-64 truncate text-xs">
                         {version.original_filename} · {(version.file_size / 1024).toFixed(0)} KB
                       </p>
                     </Td>
                     <Td className="whitespace-nowrap">{formatDate(version.created_at)}</Td>
                     <Td>
                       {version.parse_status === "parsed" ? (
-                        <Badge tone="good">Parsed{version.extraction_method === "heuristic" ? " (keyword rules)" : ""}</Badge>
+                        <Badge tone="good">
+                          Parsed{version.extraction_method === "heuristic" ? " (keyword rules)" : ""}
+                        </Badge>
                       ) : version.parse_status === "failed" ? (
                         <Badge tone="critical" title={version.parse_error ?? undefined}>
                           Could not be read
@@ -100,19 +113,30 @@ export default async function ResumesPage() {
                         <Badge>Pending</Badge>
                       )}
                     </Td>
-                    <Td className="tabular">{version.parse_status === "parsed" ? (version.resume_skills[0]?.count ?? 0) : "–"}</Td>
+                    <Td className="tabular">
+                      {version.parse_status === "parsed" ? (version.resume_skills[0]?.count ?? 0) : "–"}
+                    </Td>
                     <Td>
                       {analysis ? (
                         <div className="flex items-center gap-2">
                           <span className="tabular w-8 text-xs">{analysis.completeness}%</span>
-                          <Meter value={analysis.completeness} label={`Completeness of ${version.label}`} className="w-16" />
+                          <Meter
+                            value={analysis.completeness}
+                            label={`Completeness of ${version.label}`}
+                            className="w-16"
+                          />
                         </div>
                       ) : (
                         "–"
                       )}
                     </Td>
                     <Td className="text-right">
-                      <VersionActions versionId={version.id} label={version.label} isPrimary={version.is_primary} canBePrimary={version.parse_status === "parsed"} />
+                      <VersionActions
+                        versionId={version.id}
+                        label={version.label}
+                        isPrimary={version.is_primary}
+                        canBePrimary={version.parse_status === "parsed"}
+                      />
                     </Td>
                   </tr>
                 );
@@ -127,7 +151,9 @@ export default async function ResumesPage() {
           <CardHeader>
             <div>
               <CardTitle>Compare two versions</CardTitle>
-              <CardDescription>See which skills, projects and experience were added or removed between versions.</CardDescription>
+              <CardDescription>
+                See which skills, projects and experience were added or removed between versions.
+              </CardDescription>
             </div>
           </CardHeader>
           <CardContent>

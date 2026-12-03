@@ -15,7 +15,8 @@ export async function POST(request: Request) {
   }
   // Reject oversized bodies before buffering them (multipart overhead allowed for).
   const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > MAX_RESUME_BYTES + 64 * 1024) return NextResponse.json({ error: "The file is larger than 5 MB." }, { status: 413 });
+  if (declared > MAX_RESUME_BYTES + 64 * 1024)
+    return NextResponse.json({ error: "The file is larger than 5 MB." }, { status: 413 });
 
   let form: FormData;
   try {
@@ -25,8 +26,10 @@ export async function POST(request: Request) {
   }
   const file = form.get("file");
   const label = form.get("label");
-  if (!(file instanceof File)) return NextResponse.json({ error: "Choose a PDF or DOCX file to upload." }, { status: 400 });
-  if (file.size > MAX_RESUME_BYTES) return NextResponse.json({ error: "The file is larger than 5 MB." }, { status: 413 });
+  if (!(file instanceof File))
+    return NextResponse.json({ error: "Choose a PDF or DOCX file to upload." }, { status: 400 });
+  if (file.size > MAX_RESUME_BYTES)
+    return NextResponse.json({ error: "The file is larger than 5 MB." }, { status: 413 });
 
   try {
     const result = await uploadResume(
@@ -37,7 +40,8 @@ export async function POST(request: Request) {
     );
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
-    if (error instanceof ResumeError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof ResumeError)
+      return NextResponse.json({ error: error.message }, { status: error.status });
     console.error("resume upload failed:", error);
     return NextResponse.json({ error: "The resume could not be saved. Please try again." }, { status: 500 });
   }

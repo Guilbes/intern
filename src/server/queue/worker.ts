@@ -10,13 +10,21 @@ export type WorkerResult = { processed: number; failed: number; remaining: numbe
 
 async function loadRun(admin: AppSupabaseClient, job: JobRow) {
   if (!job.run_id) return null;
-  const { data: run, error } = await admin.from("research_runs").select("id, user_id, trigger, status, started_at").eq("id", job.run_id).maybeSingle();
+  const { data: run, error } = await admin
+    .from("research_runs")
+    .select("id, user_id, trigger, status, started_at")
+    .eq("id", job.run_id)
+    .maybeSingle();
   if (error) throw new Error(`Could not load run: ${error.message}`);
   if (!run) return null;
   let startedAt = run.started_at;
   if (!startedAt) {
     startedAt = new Date().toISOString();
-    await admin.from("research_runs").update({ status: "running", started_at: startedAt }).eq("id", run.id).is("started_at", null);
+    await admin
+      .from("research_runs")
+      .update({ status: "running", started_at: startedAt })
+      .eq("id", run.id)
+      .is("started_at", null);
   }
   return { id: run.id, userId: run.user_id, trigger: run.trigger, startedAt };
 }
@@ -47,7 +55,13 @@ export async function processJobs(options: { budgetMs: number }): Promise<Worker
       const outcome = await failJob(admin, job, message);
       if (outcome === "failed") {
         failed += 1;
-        if (job.run_id) await logRunEvent(admin, job.run_id, "error", `Step "${job.type}" failed after ${job.attempts} attempts: ${message}`);
+        if (job.run_id)
+          await logRunEvent(
+            admin,
+            job.run_id,
+            "error",
+            `Step "${job.type}" failed after ${job.attempts} attempts: ${message}`,
+          );
       }
     }
   }

@@ -29,7 +29,11 @@ const MAX_COMPANIES_MANUAL = 40;
 const MAX_EVIDENCE_COMPANIES_PER_RUN = 30;
 const MAX_VERIFY_PER_RUN = 600;
 
-export type CreateRunInput = { userId: string | null; trigger: "manual" | "scheduled"; categories?: InternshipCategory[] };
+export type CreateRunInput = {
+  userId: string | null;
+  trigger: "manual" | "scheduled";
+  categories?: InternshipCategory[];
+};
 
 /** Create a research run and its first wave of jobs. Later stages enqueue themselves as they go. */
 export async function createResearchRun(admin: AppSupabaseClient, input: CreateRunInput): Promise<string> {
@@ -45,7 +49,10 @@ export async function createResearchRun(admin: AppSupabaseClient, input: CreateR
   // Official feeds: the user's watchlist first, then the companies researched longest ago.
   let companyIds: string[] = [];
   if (input.userId) {
-    const { data: watch } = await admin.from("user_company_watchlist").select("company_id").eq("user_id", input.userId);
+    const { data: watch } = await admin
+      .from("user_company_watchlist")
+      .select("company_id")
+      .eq("user_id", input.userId);
     companyIds = (watch ?? []).map((row) => row.company_id);
   }
   let companyQuery = admin
@@ -63,53 +70,119 @@ export async function createResearchRun(admin: AppSupabaseClient, input: CreateR
 
   const jobs: NewJob[] = [];
   for (let index = 0; index < companyIds.length; index += COMPANY_BATCH) {
-    jobs.push({ runId, userId: input.userId, type: "discover_ats", stage: STAGE.discover, payload: { companyIds: companyIds.slice(index, index + COMPANY_BATCH) } });
+    jobs.push({
+      runId,
+      userId: input.userId,
+      type: "discover_ats",
+      stage: STAGE.discover,
+      payload: { companyIds: companyIds.slice(index, index + COMPANY_BATCH) },
+    });
   }
   if (isWebSearchConfigured()) {
     for (const category of categories) {
-      jobs.push({ runId, userId: input.userId, type: "discover_search", stage: STAGE.discover, payload: { category } });
+      jobs.push({
+        runId,
+        userId: input.userId,
+        type: "discover_search",
+        stage: STAGE.discover,
+        payload: { category },
+      });
     }
   }
   const e = env();
   if (e.USAJOBS_API_KEY && e.USAJOBS_USER_AGENT) {
-    jobs.push({ runId, userId: input.userId, type: "discover_usajobs", stage: STAGE.discover, payload: { categories } });
+    jobs.push({
+      runId,
+      userId: input.userId,
+      type: "discover_usajobs",
+      stage: STAGE.discover,
+      payload: { categories },
+    });
   }
-  jobs.push({ runId, userId: input.userId, type: "collect_evidence", stage: STAGE.evidence, payload: { processed: 0 } });
-  jobs.push({ runId, userId: input.userId, type: "verify_listings", stage: STAGE.verify, payload: { processed: 0 } });
-  jobs.push({ runId, userId: input.userId, type: "update_users", stage: STAGE.users, payload: { cursor: null } });
+  jobs.push({
+    runId,
+    userId: input.userId,
+    type: "collect_evidence",
+    stage: STAGE.evidence,
+    payload: { processed: 0 },
+  });
+  jobs.push({
+    runId,
+    userId: input.userId,
+    type: "verify_listings",
+    stage: STAGE.verify,
+    payload: { processed: 0 },
+  });
+  jobs.push({
+    runId,
+    userId: input.userId,
+    type: "update_users",
+    stage: STAGE.users,
+    payload: { cursor: null },
+  });
   jobs.push({ runId, userId: input.userId, type: "finalize", stage: STAGE.finalize, maxAttempts: 5 });
   await enqueueJobs(admin, jobs);
 
   const sources = ["official company career feeds"];
   if (isWebSearchConfigured()) sources.push("web search (job boards, .edu and .gov boards)");
   if (e.USAJOBS_API_KEY && e.USAJOBS_USER_AGENT) sources.push("USAJOBS");
-  await logRunEvent(admin, runId, "info", `Research queued: ${companyIds.length} company feeds, ${categories.length} categories. Sources: ${sources.join(", ")}.`);
+  await logRunEvent(
+    admin,
+    runId,
+    "info",
+    `Research queued: ${companyIds.length} company feeds, ${categories.length} categories. Sources: ${sources.join(", ")}.`,
+  );
   if (!isWebSearchConfigured()) {
-    await logRunEvent(admin, runId, "warn", "No web search key is configured, so job boards and public hiring evidence are not searched in this run.");
+    await logRunEvent(
+      admin,
+      runId,
+      "warn",
+      "No web search key is configured, so job boards and public hiring evidence are not searched in this run.",
+    );
   }
   return runId;
 }
 
-type Handler = (admin: AppSupabaseClient, job: JobRow, run: { id: string; userId: string | null; trigger: "manual" | "scheduled"; startedAt: string }) => Promise<RunStats>;
+type Handler = (
+  admin: AppSupabaseClient,
+  job: JobRow,
+  run: { id: string; userId: string | null; trigger: "manual" | "scheduled"; startedAt: string },
+) => Promise<RunStats>;
 
 // ---------- Stage 0: discovery ----------
 
-async function researchCompanyFeed(admin: AppSupabaseClient, company: CompanyRow, runId: string): Promise<RunStats> {
+async function researchCompanyFeed(
+  admin: AppSupabaseClient,
+  company: CompanyRow,
+  runId: string,
+): Promise<RunStats> {
   if (!company.ats_provider || !company.ats_board_token) return {};
   const feed = await fetchAtsFeed(company.ats_provider, company.ats_board_token, company.name);
   const now = new Date().toISOString();
   if (feed.status !== "ok") {
     await admin
       .from("companies")
-      .update({ source_status: feed.status === "not_found" ? "not_found" : "error", source_error: feed.error.slice(0, 300), last_researched_at: now })
+      .update({
+        source_status: feed.status === "not_found" ? "not_found" : "error",
+        source_error: feed.error.slice(0, 300),
+        last_researched_at: now,
+      })
       .eq("id", company.id);
-    await logRunEvent(admin, runId, "warn", `${company.name}: official feed could not be read (${feed.error}).`);
+    await logRunEvent(
+      admin,
+      runId,
+      "warn",
+      `${company.name}: official feed could not be read (${feed.error}).`,
+    );
     return { feedErrors: 1 };
   }
   const { stats, seenDedupeKeys, newListingIds } = await ingestPostings(admin, company, feed.postings);
   const removed = await closeListingsMissingFromFeed(admin, company.id, company.ats_provider, seenDedupeKeys);
   await recordActivePostingsEvidence(admin, company, feed.boardUrl, stats.relevant);
-  await admin.from("companies").update({ source_status: "ok", source_error: null, last_researched_at: now }).eq("id", company.id);
+  await admin
+    .from("companies")
+    .update({ source_status: "ok", source_error: null, last_researched_at: now })
+    .eq("id", company.id);
   if (stats.created > 0 || removed.length > 0) {
     await logRunEvent(
       admin,
@@ -119,8 +192,24 @@ async function researchCompanyFeed(admin: AppSupabaseClient, company: CompanyRow
       { newListingIds },
     );
   }
-  if (removed.length > 0) await notifyTrackers(admin, removed.map((listing) => ({ listingId: listing.id, title: listing.title, companyName: listing.company_name })), "removed");
-  return { feedsRead: 1, postingsRead: feed.postings.length, newListings: stats.created, updatedListings: stats.updated, reposts: stats.reposts + stats.reopened, removedListings: removed.length };
+  if (removed.length > 0)
+    await notifyTrackers(
+      admin,
+      removed.map((listing) => ({
+        listingId: listing.id,
+        title: listing.title,
+        companyName: listing.company_name,
+      })),
+      "removed",
+    );
+  return {
+    feedsRead: 1,
+    postingsRead: feed.postings.length,
+    newListings: stats.created,
+    updatedListings: stats.updated,
+    reposts: stats.reposts + stats.reopened,
+    removedListings: removed.length,
+  };
 }
 
 const discoverAts: Handler = async (admin, job, run) => {
@@ -128,7 +217,10 @@ const discoverAts: Handler = async (admin, job, run) => {
   const { data: companies, error } = await admin.from("companies").select("*").in("id", companyIds);
   if (error) throw new Error(`Could not load companies: ${error.message}`);
   const stats: RunStats = {};
-  for (const result of await mapWithConcurrency(companies ?? [], 2, (company) => researchCompanyFeed(admin, company, run.id))) addStats(stats, result);
+  for (const result of await mapWithConcurrency(companies ?? [], 2, (company) =>
+    researchCompanyFeed(admin, company, run.id),
+  ))
+    addStats(stats, result);
   return stats;
 };
 
@@ -138,7 +230,9 @@ const discoverSearch: Handler = async (admin, job, run) => {
   const plans = buildSearchPlan(category, new Date().getUTCMonth() >= 7 ? year + 1 : year);
   const stats: RunStats = { searches: 0, searchResults: 0 };
 
-  const responses = await mapWithConcurrency(plans, 2, (plan) => searchWeb(plan.query, { maxResults: 10, includeDomains: plan.includeDomains, recencyDays: 60 }));
+  const responses = await mapWithConcurrency(plans, 2, (plan) =>
+    searchWeb(plan.query, { maxResults: 10, includeDomains: plan.includeDomains, recencyDays: 60 }),
+  );
   const results = responses.flatMap((response) => {
     stats.searches = (stats.searches ?? 0) + 1;
     if (!response.ok) {
@@ -165,19 +259,32 @@ const discoverSearch: Handler = async (admin, job, run) => {
       if (!known.last_researched_at || known.last_researched_at < run.startedAt) newCompanyIds.add(known.id);
       continue;
     }
-    const name = (lead.ats.provider === "greenhouse" ? await fetchGreenhouseBoardName(lead.ats.boardToken) : null) ?? lead.ats.boardToken.replace(/[-_]+/g, " ");
+    const name =
+      (lead.ats.provider === "greenhouse" ? await fetchGreenhouseBoardName(lead.ats.boardToken) : null) ??
+      lead.ats.boardToken.replace(/[-_]+/g, " ");
     try {
       const company = await findOrCreateCompany(admin, { name, ats: lead.ats });
       newCompanyIds.add(company.id);
       stats.companiesDiscovered = (stats.companiesDiscovered ?? 0) + 1;
     } catch (error) {
-      await logRunEvent(admin, run.id, "warn", `Could not register company for ${lead.url}: ${errorMessage(error)}`);
+      await logRunEvent(
+        admin,
+        run.id,
+        "warn",
+        `Could not register company for ${lead.url}: ${errorMessage(error)}`,
+      );
     }
   }
   const ids = [...newCompanyIds];
   const followUps: NewJob[] = [];
   for (let index = 0; index < ids.length; index += COMPANY_BATCH) {
-    followUps.push({ runId: run.id, userId: run.userId, type: "discover_ats", stage: STAGE.discover, payload: { companyIds: ids.slice(index, index + COMPANY_BATCH) } });
+    followUps.push({
+      runId: run.id,
+      userId: run.userId,
+      type: "discover_ats",
+      stage: STAGE.discover,
+      payload: { companyIds: ids.slice(index, index + COMPANY_BATCH) },
+    });
   }
   await enqueueJobs(admin, followUps);
 
@@ -210,7 +317,12 @@ const discoverSearch: Handler = async (admin, job, run) => {
       await logRunEvent(admin, run.id, "warn", `Could not store lead ${lead.url}: ${errorMessage(error)}`);
     }
   }
-  await logRunEvent(admin, run.id, "info", `Web search for ${category.replace(/_/g, " ")}: ${results.length} results, ${atsLeads.length} links to official career systems, ${leads.length - atsLeads.length} job-board postings.`);
+  await logRunEvent(
+    admin,
+    run.id,
+    "info",
+    `Web search for ${category.replace(/_/g, " ")}: ${results.length} results, ${atsLeads.length} links to official career systems, ${leads.length - atsLeads.length} job-board postings.`,
+  );
   return stats;
 };
 
@@ -231,24 +343,46 @@ const discoverUsajobs: Handler = async (admin, job, run) => {
   const { categories } = z.object({ categories: z.array(z.enum(INTERNSHIP_CATEGORIES)) }).parse(job.payload);
   const e = env();
   if (!e.USAJOBS_API_KEY || !e.USAJOBS_USER_AGENT) return {};
-  const keywords = [...new Set(categories.map((category) => USAJOBS_KEYWORDS[category]).filter((keyword): keyword is string => Boolean(keyword)))];
+  const keywords = [
+    ...new Set(
+      categories
+        .map((category) => USAJOBS_KEYWORDS[category])
+        .filter((keyword): keyword is string => Boolean(keyword)),
+    ),
+  ];
   const stats: RunStats = {};
   for (const keyword of keywords) {
-    const response = await searchUsajobs(keyword, { apiKey: e.USAJOBS_API_KEY, userAgent: e.USAJOBS_USER_AGENT });
+    const response = await searchUsajobs(keyword, {
+      apiKey: e.USAJOBS_API_KEY,
+      userAgent: e.USAJOBS_USER_AGENT,
+    });
     if (!response.ok) {
       await logRunEvent(admin, run.id, "warn", `USAJOBS search "${keyword}" failed: ${response.error}`);
       addStats(stats, { searchErrors: 1 });
       continue;
     }
     const byAgency = new Map<string, RawPosting[]>();
-    for (const posting of response.postings) byAgency.set(posting.companyName, [...(byAgency.get(posting.companyName) ?? []), posting]);
+    for (const posting of response.postings)
+      byAgency.set(posting.companyName, [...(byAgency.get(posting.companyName) ?? []), posting]);
     for (const [agency, postings] of byAgency) {
-      const company = await findOrCreateCompany(admin, { name: agency, websiteUrl: "https://www.usajobs.gov" });
+      const company = await findOrCreateCompany(admin, {
+        name: agency,
+        websiteUrl: "https://www.usajobs.gov",
+      });
       const { stats: ingest } = await ingestPostings(admin, company, postings);
-      addStats(stats, { postingsRead: postings.length, newListings: ingest.created, updatedListings: ingest.updated });
+      addStats(stats, {
+        postingsRead: postings.length,
+        newListings: ingest.created,
+        updatedListings: ingest.updated,
+      });
     }
   }
-  await logRunEvent(admin, run.id, "info", `USAJOBS: ${stats.postingsRead ?? 0} student postings read, ${stats.newListings ?? 0} new.`);
+  await logRunEvent(
+    admin,
+    run.id,
+    "info",
+    `USAJOBS: ${stats.postingsRead ?? 0} student postings read, ${stats.newListings ?? 0} new.`,
+  );
   return stats;
 };
 
@@ -271,17 +405,43 @@ const collectEvidence: Handler = async (admin, job, run): Promise<RunStats> => {
   for (const company of companies) {
     try {
       const result = await collectCompanyEvidence(admin, company);
-      addStats(stats, { evidenceCompanies: 1, evidenceStored: result.stored, evidenceDeadLinks: result.rejectedDeadLinks });
-      if (result.stored > 0) await logRunEvent(admin, run.id, "info", `${company.name}: stored ${result.stored} piece(s) of public hiring evidence.`);
+      addStats(stats, {
+        evidenceCompanies: 1,
+        evidenceStored: result.stored,
+        evidenceDeadLinks: result.rejectedDeadLinks,
+      });
+      if (result.stored > 0)
+        await logRunEvent(
+          admin,
+          run.id,
+          "info",
+          `${company.name}: stored ${result.stored} piece(s) of public hiring evidence.`,
+        );
     } catch (error) {
       // Stamp the company so one failing source cannot stall the queue.
-      await admin.from("companies").update({ last_evidence_check_at: new Date().toISOString() }).eq("id", company.id);
-      await logRunEvent(admin, run.id, "warn", `${company.name}: evidence search failed (${errorMessage(error)}).`);
+      await admin
+        .from("companies")
+        .update({ last_evidence_check_at: new Date().toISOString() })
+        .eq("id", company.id);
+      await logRunEvent(
+        admin,
+        run.id,
+        "warn",
+        `${company.name}: evidence search failed (${errorMessage(error)}).`,
+      );
     }
   }
   const total = processed + companies.length;
   if (companies.length === EVIDENCE_BATCH && total < MAX_EVIDENCE_COMPANIES_PER_RUN) {
-    await enqueueJobs(admin, [{ runId: run.id, userId: run.userId, type: "collect_evidence", stage: STAGE.evidence, payload: { processed: total } }]);
+    await enqueueJobs(admin, [
+      {
+        runId: run.id,
+        userId: run.userId,
+        type: "collect_evidence",
+        stage: STAGE.evidence,
+        payload: { processed: total },
+      },
+    ]);
   }
   return stats;
 };
@@ -290,14 +450,19 @@ const collectEvidence: Handler = async (admin, job, run): Promise<RunStats> => {
 
 export async function notifyTrackers(
   admin: AppSupabaseClient,
-  changes: Array<Pick<VerificationChange, "listingId" | "title" | "companyName"> & Partial<VerificationChange>>,
+  changes: Array<
+    Pick<VerificationChange, "listingId" | "title" | "companyName"> & Partial<VerificationChange>
+  >,
   reason: "verification" | "removed",
 ): Promise<void> {
   if (changes.length === 0) return;
   const { data: applications, error } = await admin
     .from("applications")
     .select("user_id, listing_id")
-    .in("listing_id", changes.map((change) => change.listingId))
+    .in(
+      "listing_id",
+      changes.map((change) => change.listingId),
+    )
     .not("status", "in", "(rejected,accepted)");
   if (error) throw new Error(`Could not load tracked applications: ${error.message}`);
   const byListing = new Map(changes.map((change) => [change.listingId, change]));
@@ -310,7 +475,9 @@ export async function notifyTrackers(
     notifications.push({
       userId: application.user_id,
       type: inactive ? "listing_expired" : "verification_change",
-      title: inactive ? `No longer open: ${change.title} at ${change.companyName}` : `Verification changed: ${change.title} at ${change.companyName}`,
+      title: inactive
+        ? `No longer open: ${change.title} at ${change.companyName}`
+        : `Verification changed: ${change.title} at ${change.companyName}`,
       body: inactive
         ? "This internship was removed or closed. It has been taken out of your active recommendations."
         : `Now "${TIER_META[change.tier ?? "unconfirmed"].label}" (was "${TIER_META[change.previousTier ?? "unconfirmed"].label}").`,
@@ -337,14 +504,26 @@ const verifyStage: Handler = async (admin, job, run): Promise<RunStats> => {
   await notifyTrackers(admin, result.changes, "verification");
   const total = processed + listings.length;
   if (listings.length === VERIFY_BATCH && total < MAX_VERIFY_PER_RUN) {
-    await enqueueJobs(admin, [{ runId: run.id, userId: run.userId, type: "verify_listings", stage: STAGE.verify, payload: { processed: total } }]);
+    await enqueueJobs(admin, [
+      {
+        runId: run.id,
+        userId: run.userId,
+        type: "verify_listings",
+        stage: STAGE.verify,
+        payload: { processed: total },
+      },
+    ]);
   }
   return { verified: result.verified, closedListings: result.closed, tierChanges: result.changes.length };
 };
 
 // ---------- Stage 3: per-user results ----------
 
-async function updateUser(admin: AppSupabaseClient, userId: string, run: { id: string; trigger: "manual" | "scheduled" }): Promise<RunStats> {
+async function updateUser(
+  admin: AppSupabaseClient,
+  userId: string,
+  run: { id: string; trigger: "manual" | "scheduled" },
+): Promise<RunStats> {
   const now = new Date();
   const matches = await recomputeMatchesForUser(admin, userId, now);
   await upsertProgressSnapshot(admin, userId, now);
@@ -357,8 +536,14 @@ async function updateUser(admin: AppSupabaseClient, userId: string, run: { id: s
     notifications.push({
       userId,
       type: "strong_match",
-      title: newStrong.length === 1 && top ? `Strong match: ${top.title} at ${top.companyName}` : `${newStrong.length} new strong matches for your resume`,
-      body: newStrong.slice(0, 3).map((match) => `${match.title} at ${match.companyName} (${match.score}/100)`).join(" · "),
+      title:
+        newStrong.length === 1 && top
+          ? `Strong match: ${top.title} at ${top.companyName}`
+          : `${newStrong.length} new strong matches for your resume`,
+      body: newStrong
+        .slice(0, 3)
+        .map((match) => `${match.title} at ${match.companyName} (${match.score}/100)`)
+        .join(" · "),
       link: newStrong.length === 1 && top ? `/internships/${top.listingId}` : "/internships?sort=match",
       dedupeKey: `strong:${run.id}`,
     });
@@ -373,7 +558,10 @@ async function updateUser(admin: AppSupabaseClient, userId: string, run: { id: s
         userId,
         type: "new_internships",
         title: `${report.totals.newListings} new internship${report.totals.newListings === 1 ? "" : "s"} discovered this week`,
-        body: report.newInternships.slice(0, 3).map((listing) => `${listing.title} at ${listing.company}`).join(" · "),
+        body: report.newInternships
+          .slice(0, 3)
+          .map((listing) => `${listing.title} at ${listing.company}`)
+          .join(" · "),
         link: "/internships?sort=newest",
         dedupeKey: `new:${week}`,
       });
@@ -391,21 +579,35 @@ async function updateUser(admin: AppSupabaseClient, userId: string, run: { id: s
       userId,
       type: "research_finished",
       title: "Research run finished",
-      body: matches.status === "ok" ? `${matches.computed} listings compared with your resume.` : "Upload a resume to get match scores.",
+      body:
+        matches.status === "ok"
+          ? `${matches.computed} listings compared with your resume.`
+          : "Upload a resume to get match scores.",
       link: "/research",
       dedupeKey: `run:${run.id}`,
     });
   }
   const created = await createNotifications(admin, notifications);
 
-  if (run.trigger === "scheduled" && reportId && created.some((notification) => notification.type === "weekly_report")) {
-    const { data: profile } = await admin.from("profiles").select("email_notifications").eq("id", userId).maybeSingle();
+  if (
+    run.trigger === "scheduled" &&
+    reportId &&
+    created.some((notification) => notification.type === "weekly_report")
+  ) {
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("email_notifications")
+      .eq("id", userId)
+      .maybeSingle();
     if (profile?.email_notifications) {
       const { data: authUser } = await admin.auth.admin.getUserById(userId);
       const email = authUser.user?.email;
       const reportNotice = created.find((notification) => notification.type === "weekly_report");
       if (email && reportNotice) {
-        await sendEmail(email, reportNotice.title, [reportNotice.body ?? ""], { label: "Open the report", path: `/reports/${reportId}` });
+        await sendEmail(email, reportNotice.title, [reportNotice.body ?? ""], {
+          label: "Open the report",
+          path: `/reports/${reportId}`,
+        });
       }
     }
   }
@@ -418,7 +620,12 @@ const updateUsers: Handler = async (admin, job, run) => {
     return updateUser(admin, run.userId, run);
   }
   const { cursor } = z.object({ cursor: z.string().uuid().nullable() }).parse(job.payload);
-  let query = admin.from("profiles").select("id").eq("weekly_research_enabled", true).order("id").limit(USER_BATCH);
+  let query = admin
+    .from("profiles")
+    .select("id")
+    .eq("weekly_research_enabled", true)
+    .order("id")
+    .limit(USER_BATCH);
   if (cursor) query = query.gt("id", cursor);
   const { data: profiles, error } = await query;
   if (error) throw new Error(`Could not load users: ${error.message}`);
@@ -427,12 +634,19 @@ const updateUsers: Handler = async (admin, job, run) => {
       addStats(stats, await updateUser(admin, profile.id, run));
     } catch (error) {
       addStats(stats, { userErrors: 1 });
-      await logRunEvent(admin, run.id, "error", `Could not update results for one user: ${errorMessage(error)}`);
+      await logRunEvent(
+        admin,
+        run.id,
+        "error",
+        `Could not update results for one user: ${errorMessage(error)}`,
+      );
     }
   }
   const last = profiles?.[profiles.length - 1];
   if (profiles && profiles.length === USER_BATCH && last) {
-    await enqueueJobs(admin, [{ runId: run.id, type: "update_users", stage: STAGE.users, payload: { cursor: last.id } }]);
+    await enqueueJobs(admin, [
+      { runId: run.id, type: "update_users", stage: STAGE.users, payload: { cursor: last.id } },
+    ]);
   }
   return stats;
 };
@@ -446,13 +660,22 @@ const finalize: Handler = async (admin, _job, run) => {
   let failed = 0;
   for (const job of jobs ?? []) {
     if (job.status === "failed") failed += 1;
-    if (job.result && typeof job.result === "object" && !Array.isArray(job.result)) addStats(stats, job.result as RunStats);
+    if (job.result && typeof job.result === "object" && !Array.isArray(job.result))
+      addStats(stats, job.result as RunStats);
   }
-  const { count: activeCount } = await admin.from("internship_listings").select("id", { count: "exact", head: true }).eq("status", "active");
+  const { count: activeCount } = await admin
+    .from("internship_listings")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "active");
   stats.activeListings = activeCount ?? 0;
   const { error: updateError } = await admin
     .from("research_runs")
-    .update({ status: failed > 0 ? "partial" : "succeeded", stats, finished_at: new Date().toISOString(), error: failed > 0 ? `${failed} step(s) failed; see the activity log.` : null })
+    .update({
+      status: failed > 0 ? "partial" : "succeeded",
+      stats,
+      finished_at: new Date().toISOString(),
+      error: failed > 0 ? `${failed} step(s) failed; see the activity log.` : null,
+    })
     .eq("id", run.id);
   if (updateError) throw new Error(`Could not finish run: ${updateError.message}`);
   await logRunEvent(

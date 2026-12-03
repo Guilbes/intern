@@ -80,7 +80,13 @@ const DEGREE_PATTERNS: ReadonlyArray<[EducationLevel, RegExp]> = [
   ["high_school", /\b(high school|ged|diploma)\b/i],
 ];
 
-export const EDUCATION_ORDER: readonly EducationLevel[] = ["high_school", "associate", "bachelor", "master", "doctorate"];
+export const EDUCATION_ORDER: readonly EducationLevel[] = [
+  "high_school",
+  "associate",
+  "bachelor",
+  "master",
+  "doctorate",
+];
 
 function levelFromText(text: string | null): EducationLevel | null {
   if (!text) return null;
@@ -102,9 +108,16 @@ export function buildCandidateProfile(
   preferences: UserPreferences,
   now: Date,
 ): CandidateProfile {
-  const listed = [...resume.technicalSkills, ...resume.programmingLanguages, ...resume.operatingSystems, ...resume.tools];
+  const listed = [
+    ...resume.technicalSkills,
+    ...resume.programmingLanguages,
+    ...resume.operatingSystems,
+    ...resume.tools,
+  ];
   const skillKeys = new Set(listed.map(skillKey));
-  const certificationKeys = new Set(resume.certifications.map((certification) => skillKey(certification.name)));
+  const certificationKeys = new Set(
+    resume.certifications.map((certification) => skillKey(certification.name)),
+  );
   for (const key of certificationKeys) skillKeys.add(key);
   // Professional skills ("customer service") usually live in bullet points rather than a skills list.
   for (const slug of findSkillsInText(rawText)) skillKeys.add(slug);
@@ -112,7 +125,8 @@ export function buildCandidateProfile(
   const projectSkillKeys = new Set<string>();
   for (const project of resume.projects) {
     for (const technology of project.technologies) projectSkillKeys.add(skillKey(technology));
-    for (const slug of findSkillsInText(`${project.name} ${project.description ?? ""}`)) projectSkillKeys.add(slug);
+    for (const slug of findSkillsInText(`${project.name} ${project.description ?? ""}`))
+      projectSkillKeys.add(slug);
   }
   for (const key of projectSkillKeys) skillKeys.add(key);
 

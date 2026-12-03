@@ -75,7 +75,8 @@ export const TIER_META: Record<VerificationTier, { label: string; tone: Tone; de
   unconfirmed: {
     label: "Unconfirmed",
     tone: "neutral",
-    description: "Nothing could be confirmed either way. Treat it as a lead and check the company's site yourself.",
+    description:
+      "Nothing could be confirmed either way. Treat it as a lead and check the company's site yourself.",
   },
   stale_or_suspicious: {
     label: "Stale or suspicious",
@@ -97,7 +98,13 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
 };
 
 /** Statuses that count as an application having been submitted. */
-export const SUBMITTED_STATUSES: readonly ApplicationStatus[] = ["applied", "assessment", "interview", "rejected", "accepted"];
+export const SUBMITTED_STATUSES: readonly ApplicationStatus[] = [
+  "applied",
+  "assessment",
+  "interview",
+  "rejected",
+  "accepted",
+];
 
 export const SKILL_CATEGORY_LABELS: Record<SkillCategory, string> = {
   help_desk_it_support: "Help Desk & IT Support",
@@ -147,7 +154,13 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
 };
 
 /** Self-assessed skill level, stored as 0–4. */
-export const PROFICIENCY_LABELS = ["Not started", "Beginner", "Developing", "Proficient", "Advanced"] as const;
+export const PROFICIENCY_LABELS = [
+  "Not started",
+  "Beginner",
+  "Developing",
+  "Proficient",
+  "Advanced",
+] as const;
 
 export const SKILL_STATUS_LABELS: Record<SkillStatus, string> = {
   not_started: "Not started",

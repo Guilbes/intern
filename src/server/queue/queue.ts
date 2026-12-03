@@ -50,20 +50,35 @@ export async function claimNextJob(admin: AppSupabaseClient): Promise<JobRow | n
 export async function completeJob(admin: AppSupabaseClient, jobId: string, result: Json): Promise<void> {
   const { error } = await admin
     .from("jobs")
-    .update({ status: "succeeded", finished_at: new Date().toISOString(), locked_at: null, result, last_error: null })
+    .update({
+      status: "succeeded",
+      finished_at: new Date().toISOString(),
+      locked_at: null,
+      result,
+      last_error: null,
+    })
     .eq("id", jobId);
   if (error) throw new Error(`Could not complete job ${jobId}: ${error.message}`);
 }
 
 /** Retry with exponential backoff until max_attempts is reached, then mark the job failed. */
-export async function failJob(admin: AppSupabaseClient, job: JobRow, message: string): Promise<"retry" | "failed"> {
+export async function failJob(
+  admin: AppSupabaseClient,
+  job: JobRow,
+  message: string,
+): Promise<"retry" | "failed"> {
   const exhausted = job.attempts >= job.max_attempts;
   const backoffSeconds = Math.min(600, 30 * 2 ** Math.max(0, job.attempts - 1));
   const { error } = await admin
     .from("jobs")
     .update(
       exhausted
-        ? { status: "failed", finished_at: new Date().toISOString(), locked_at: null, last_error: message.slice(0, 2000) }
+        ? {
+            status: "failed",
+            finished_at: new Date().toISOString(),
+            locked_at: null,
+            last_error: message.slice(0, 2000),
+          }
         : {
             status: "queued",
             locked_at: null,

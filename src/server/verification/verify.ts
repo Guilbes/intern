@@ -37,7 +37,10 @@ async function loadFeeds(companies: readonly CompanyRow[]): Promise<Map<string, 
     feeds.set(
       company.id,
       feed.status === "ok"
-        ? { ids: new Set(feed.postings.map((posting) => posting.externalId)), titles: new Set(feed.postings.map((posting) => normalizeTitle(posting.title))) }
+        ? {
+            ids: new Set(feed.postings.map((posting) => posting.externalId)),
+            titles: new Set(feed.postings.map((posting) => normalizeTitle(posting.title))),
+          }
         : null,
     );
   });
@@ -61,11 +64,15 @@ export async function verifyListings(
 
   const [companiesResult, evidenceResult, sourcesResult] = await Promise.all([
     admin.from("companies").select("*").in("id", companyIds),
-    admin.from("hiring_evidence").select("company_id, evidence_type, confidence, published_at, collected_at, link_ok").in("company_id", companyIds),
+    admin
+      .from("hiring_evidence")
+      .select("company_id, evidence_type, confidence, published_at, collected_at, link_ok")
+      .in("company_id", companyIds),
     admin.from("listing_sources").select("listing_id").in("listing_id", listingIds),
   ]);
   if (companiesResult.error) throw new Error(`Could not load companies: ${companiesResult.error.message}`);
-  if (evidenceResult.error) throw new Error(`Could not load hiring evidence: ${evidenceResult.error.message}`);
+  if (evidenceResult.error)
+    throw new Error(`Could not load hiring evidence: ${evidenceResult.error.message}`);
   if (sourcesResult.error) throw new Error(`Could not load listing sources: ${sourcesResult.error.message}`);
 
   const companies = new Map((companiesResult.data ?? []).map((company) => [company.id, company]));
@@ -76,7 +83,8 @@ export async function verifyListings(
     evidenceByCompany.set(record.company_id, list);
   }
   const sourceCounts = new Map<string, number>();
-  for (const source of sourcesResult.data ?? []) sourceCounts.set(source.listing_id, (sourceCounts.get(source.listing_id) ?? 0) + 1);
+  for (const source of sourcesResult.data ?? [])
+    sourceCounts.set(source.listing_id, (sourceCounts.get(source.listing_id) ?? 0) + 1);
 
   const feeds = await loadFeeds([...companies.values()]);
   const changes: VerificationChange[] = [];
@@ -101,11 +109,23 @@ export async function verifyListings(
     const fetched = await safeFetch(listing.apply_url, { timeoutMs: 12_000 });
     const link = classifyLink(
       fetched.ok
-        ? { requestedUrl: listing.apply_url, status: fetched.status, finalUrl: fetched.finalUrl, bodyText: fetched.text }
-        : { requestedUrl: listing.apply_url, status: null, finalUrl: null, bodyText: "", failure: fetched.failure },
+        ? {
+            requestedUrl: listing.apply_url,
+            status: fetched.status,
+            finalUrl: fetched.finalUrl,
+            bodyText: fetched.text,
+          }
+        : {
+            requestedUrl: listing.apply_url,
+            status: null,
+            finalUrl: null,
+            bodyText: "",
+            failure: fetched.failure,
+          },
     );
 
-    const deadlinePassed = listing.deadline !== null && new Date(`${listing.deadline}T23:59:59Z`).getTime() < now.getTime();
+    const deadlinePassed =
+      listing.deadline !== null && new Date(`${listing.deadline}T23:59:59Z`).getTime() < now.getTime();
     const applicationStatus = deadlinePassed || inLiveFeed === false ? "closed" : link.applicationStatus;
 
     const flags = detectSuspiciousFlags({

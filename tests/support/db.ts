@@ -22,7 +22,12 @@ export async function createTestUser(label: string): Promise<TestUser> {
   const admin = adminClient();
   const email = `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
   const password = "test-password-123456";
-  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: `Test ${label}` } });
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: `Test ${label}` },
+  });
   if (error || !data.user) throw new Error(`Could not create test user: ${error?.message}`);
   const client = anonClient();
   const { error: signInError } = await client.auth.signInWithPassword({ email, password });
@@ -34,12 +39,16 @@ export async function deleteTestUser(user: TestUser | undefined): Promise<void> 
   if (!user) return;
   const admin = adminClient();
   const { data: files } = await admin.storage.from("resumes").list(user.id);
-  if (files?.length) await admin.storage.from("resumes").remove(files.map((file) => `${user.id}/${file.name}`));
+  if (files?.length)
+    await admin.storage.from("resumes").remove(files.map((file) => `${user.id}/${file.name}`));
   await admin.auth.admin.deleteUser(user.id);
 }
 
 /** A company with one listing, inserted with the service client. Returns their ids. */
-export async function createListingFixture(label: string, overrides: Partial<Database["public"]["Tables"]["internship_listings"]["Insert"]> = {}) {
+export async function createListingFixture(
+  label: string,
+  overrides: Partial<Database["public"]["Tables"]["internship_listings"]["Insert"]> = {},
+) {
   const admin = adminClient();
   const unique = `${label}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const { data: company, error: companyError } = await admin

@@ -33,16 +33,35 @@ function stat(stats: unknown, key: string): number {
 export default async function ResearchPage() {
   const { supabase, user } = await requireSession();
   const [profile, runs, companies, watch] = await Promise.all([
-    supabase.from("profiles").select("preferred_categories, weekly_research_enabled").eq("id", user.id).maybeSingle(),
-    supabase.from("research_runs").select("id, user_id, trigger, status, stats, created_at, finished_at, error").order("created_at", { ascending: false }).limit(12),
-    supabase.from("companies").select("id", { count: "exact", head: true }).eq("is_active", true).not("ats_provider", "is", null).neq("source_status", "not_found"),
-    supabase.from("user_company_watchlist").select("company_id", { count: "exact", head: true }).eq("user_id", user.id),
+    supabase
+      .from("profiles")
+      .select("preferred_categories, weekly_research_enabled")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("research_runs")
+      .select("id, user_id, trigger, status, stats, created_at, finished_at, error")
+      .order("created_at", { ascending: false })
+      .limit(12),
+    supabase
+      .from("companies")
+      .select("id", { count: "exact", head: true })
+      .eq("is_active", true)
+      .not("ats_provider", "is", null)
+      .neq("source_status", "not_found"),
+    supabase
+      .from("user_company_watchlist")
+      .select("company_id", { count: "exact", head: true })
+      .eq("user_id", user.id),
   ]);
-  for (const result of [profile, runs, companies, watch]) if (result.error) throw new Error(`Could not load research data: ${result.error.message}`);
+  for (const result of [profile, runs, companies, watch])
+    if (result.error) throw new Error(`Could not load research data: ${result.error.message}`);
 
   const integrations = integrationStatus();
   const history = runs.data ?? [];
-  const openOwn = history.find((run) => run.user_id === user.id && (run.status === "queued" || run.status === "running"));
+  const openOwn = history.find(
+    (run) => run.user_id === user.id && (run.status === "queued" || run.status === "running"),
+  );
   const latestOwn = history.find((run) => run.user_id === user.id);
   const feedCount = companies.count ?? 0;
   const preferred = profile.data?.preferred_categories ?? [];
@@ -66,7 +85,9 @@ export default async function ResearchPage() {
     {
       name: "USAJOBS (federal internships)",
       state: integrations.usajobs ? "on" : "off",
-      detail: integrations.usajobs ? "Queried through the official USAJOBS API." : "Not configured. Set USAJOBS_API_KEY and USAJOBS_USER_AGENT on the server.",
+      detail: integrations.usajobs
+        ? "Queried through the official USAJOBS API."
+        : "Not configured. Set USAJOBS_API_KEY and USAJOBS_USER_AGENT on the server.",
     },
     {
       name: "AI extraction of requirements and evidence",
@@ -78,7 +99,8 @@ export default async function ResearchPage() {
     {
       name: "Handshake",
       state: "unsupported",
-      detail: "Handshake requires a student login and offers no public access, so it cannot be searched automatically. Add postings you find there by hand in the Application Tracker.",
+      detail:
+        "Handshake requires a student login and offers no public access, so it cannot be searched automatically. Add postings you find there by hand in the Application Tracker.",
     },
   ];
 
@@ -95,12 +117,19 @@ export default async function ResearchPage() {
             <div>
               <CardTitle>Run research</CardTitle>
               <CardDescription>
-                Runs automatically every Monday at 10:00 UTC{profile.data?.weekly_research_enabled === false ? " (weekly reports are turned off in your settings)" : ""}. You can also start a run now; up to 4 per hour.
+                Runs automatically every Monday at 10:00 UTC
+                {profile.data?.weekly_research_enabled === false
+                  ? " (weekly reports are turned off in your settings)"
+                  : ""}
+                . You can also start a run now; up to 4 per hour.
               </CardDescription>
             </div>
           </CardHeader>
           <CardContent>
-            <ResearchConsole initialRunId={openOwn?.id ?? latestOwn?.id ?? null} defaultCategories={preferred.length > 0 ? preferred : [...INTERNSHIP_CATEGORIES]} />
+            <ResearchConsole
+              initialRunId={openOwn?.id ?? latestOwn?.id ?? null}
+              defaultCategories={preferred.length > 0 ? preferred : [...INTERNSHIP_CATEGORIES]}
+            />
           </CardContent>
         </Card>
 
@@ -110,7 +139,9 @@ export default async function ResearchPage() {
               <CardTitle>Sources</CardTitle>
               <CardDescription>
                 What the agent can reach with the current server configuration.
-                {(watch.count ?? 0) > 0 ? ` You follow ${watch.count} ${watch.count === 1 ? "company" : "companies"}; they are researched first.` : ""}
+                {(watch.count ?? 0) > 0
+                  ? ` You follow ${watch.count} ${watch.count === 1 ? "company" : "companies"}; they are researched first.`
+                  : ""}
               </CardDescription>
             </div>
           </CardHeader>
@@ -118,18 +149,31 @@ export default async function ResearchPage() {
             <ul className="flex flex-col gap-3">
               {sources.map((source) => (
                 <li key={source.name} className="flex items-start gap-3">
-                  <Badge tone={source.state === "on" ? "good" : source.state === "off" ? "warning" : "neutral"} className="mt-0.5 w-28 shrink-0 justify-center">
-                    {source.state === "on" ? <Check aria-hidden /> : source.state === "off" ? <Minus aria-hidden /> : <X aria-hidden />}
-                    {source.state === "on" ? "Active" : source.state === "off" ? "Not configured" : "Not supported"}
+                  <Badge
+                    tone={source.state === "on" ? "good" : source.state === "off" ? "warning" : "neutral"}
+                    className="mt-0.5 w-28 shrink-0 justify-center"
+                  >
+                    {source.state === "on" ? (
+                      <Check aria-hidden />
+                    ) : source.state === "off" ? (
+                      <Minus aria-hidden />
+                    ) : (
+                      <X aria-hidden />
+                    )}
+                    {source.state === "on"
+                      ? "Active"
+                      : source.state === "off"
+                        ? "Not configured"
+                        : "Not supported"}
                   </Badge>
                   <div className="text-[13px]">
                     <p className="font-medium">{source.name}</p>
-                    <p className="text-xs text-muted-foreground">{source.detail}</p>
+                    <p className="text-muted-foreground text-xs">{source.detail}</p>
                   </div>
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-xs text-muted-foreground">
+            <p className="text-muted-foreground mt-4 text-xs">
               Manage followed companies in{" "}
               <Link href="/settings#companies" className="underline underline-offset-2">
                 Settings
@@ -148,7 +192,11 @@ export default async function ResearchPage() {
           </div>
         </CardHeader>
         {history.length === 0 ? (
-          <EmptyState icon={Radar} title="No research has run yet" description="Start a run above. The first one usually takes a few minutes." />
+          <EmptyState
+            icon={Radar}
+            title="No research has run yet"
+            description="Start a run above. The first one usually takes a few minutes."
+          />
         ) : (
           <Table>
             <thead>
@@ -177,9 +225,13 @@ export default async function ResearchPage() {
                     </Td>
                     <Td className="tabular">{stat(run.stats, "newListings")}</Td>
                     <Td className="tabular">{stat(run.stats, "verified")}</Td>
-                    <Td className="tabular">{stat(run.stats, "removedListings") + stat(run.stats, "closedListings")}</Td>
+                    <Td className="tabular">
+                      {stat(run.stats, "removedListings") + stat(run.stats, "closedListings")}
+                    </Td>
                     <Td className="tabular">{stat(run.stats, "evidenceStored")}</Td>
-                    <Td className="whitespace-nowrap text-muted-foreground">{run.finished_at ? formatDateTime(run.finished_at) : "–"}</Td>
+                    <Td className="text-muted-foreground whitespace-nowrap">
+                      {run.finished_at ? formatDateTime(run.finished_at) : "–"}
+                    </Td>
                   </tr>
                 );
               })}

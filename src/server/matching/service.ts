@@ -6,7 +6,13 @@ import { chunk } from "@/lib/utils";
 import { buildCandidateProfile, type CandidateProfile } from "./candidate";
 import { computeMatch } from "./score";
 
-export type StrongMatch = { listingId: string; title: string; companyName: string; score: number; isNew: boolean };
+export type StrongMatch = {
+  listingId: string;
+  title: string;
+  companyName: string;
+  score: number;
+  isNew: boolean;
+};
 
 export type MatchRunResult =
   | { status: "no_resume"; computed: 0; strong: [] }
@@ -22,7 +28,13 @@ export async function loadCandidate(
 ): Promise<{ candidate: CandidateProfile; resumeVersionId: string; threshold: number } | null> {
   const [profileResult, resumeResult] = await Promise.all([
     client.from("profiles").select("*").eq("id", userId).maybeSingle(),
-    client.from("resume_versions").select("id, profile, raw_text").eq("user_id", userId).eq("is_primary", true).eq("parse_status", "parsed").maybeSingle(),
+    client
+      .from("resume_versions")
+      .select("id, profile, raw_text")
+      .eq("user_id", userId)
+      .eq("is_primary", true)
+      .eq("parse_status", "parsed")
+      .maybeSingle(),
   ]);
   if (profileResult.error) throw new Error(`Could not load profile: ${profileResult.error.message}`);
   if (resumeResult.error) throw new Error(`Could not load resume: ${resumeResult.error.message}`);
@@ -51,7 +63,11 @@ export async function loadCandidate(
  * Recalculate the user's match against every active listing using their current primary resume.
  * Works with the user's own client (RLS applies) or with the service client inside the pipeline.
  */
-export async function recomputeMatchesForUser(client: AppSupabaseClient, userId: string, now: Date = new Date()): Promise<MatchRunResult> {
+export async function recomputeMatchesForUser(
+  client: AppSupabaseClient,
+  userId: string,
+  now: Date = new Date(),
+): Promise<MatchRunResult> {
   const loaded = await loadCandidate(client, userId, now);
   if (!loaded) return { status: "no_resume", computed: 0, strong: [] };
   const { candidate, resumeVersionId, threshold } = loaded;
@@ -62,7 +78,9 @@ export async function recomputeMatchesForUser(client: AppSupabaseClient, userId:
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data: listings, error } = await client
       .from("internship_listings")
-      .select("id, title, company_name, category, location, arrangement, requirements, first_seen_at, verification_tier")
+      .select(
+        "id, title, company_name, category, location, arrangement, requirements, first_seen_at, verification_tier",
+      )
       .eq("status", "active")
       .order("id")
       .range(from, from + PAGE_SIZE - 1);
@@ -97,13 +115,16 @@ export async function recomputeMatchesForUser(client: AppSupabaseClient, userId:
         listing_id: listing.id,
         resume_version_id: resumeVersionId,
         score: result.score,
-        required_coverage: requiredTotal > 0 ? Number((result.matchedRequiredSkills.length / requiredTotal).toFixed(3)) : null,
+        required_coverage:
+          requiredTotal > 0 ? Number((result.matchedRequiredSkills.length / requiredTotal).toFixed(3)) : null,
         result: toJson(result),
         computed_at: now.toISOString(),
       };
     });
     for (const batch of chunk(rows, 200)) {
-      const { error: upsertError } = await client.from("resume_matches").upsert(batch, { onConflict: "user_id,listing_id" });
+      const { error: upsertError } = await client
+        .from("resume_matches")
+        .upsert(batch, { onConflict: "user_id,listing_id" });
       if (upsertError) throw new Error(`Could not store match results: ${upsertError.message}`);
     }
     computed += rows.length;

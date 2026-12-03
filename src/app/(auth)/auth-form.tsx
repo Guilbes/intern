@@ -14,7 +14,13 @@ const FIELDS = {
   fullName: { name: "fullName", label: "Full name", type: "text", autoComplete: "name" },
   email: { name: "email", label: "Email", type: "email", autoComplete: "email" },
   password: { name: "password", label: "Password", type: "password", autoComplete: "current-password" },
-  newPassword: { name: "password", label: "Password", type: "password", autoComplete: "new-password", hint: "At least 8 characters." },
+  newPassword: {
+    name: "password",
+    label: "Password",
+    type: "password",
+    autoComplete: "new-password",
+    hint: "At least 8 characters.",
+  },
 } satisfies Record<string, FieldSpec>;
 
 export function AuthForm({
@@ -35,7 +41,7 @@ export function AuthForm({
 
   if (state?.ok && state.message) {
     return (
-      <p className="rounded-md bg-good-surface px-3 py-2 text-[13px] text-good" role="status">
+      <p className="bg-good-surface text-good rounded-md px-3 py-2 text-[13px]" role="status">
         {state.message}
       </p>
     );
@@ -44,7 +50,7 @@ export function AuthForm({
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       {notice ? (
-        <p className="rounded-md bg-warning-surface px-3 py-2 text-[13px] text-warning" role="status">
+        <p className="bg-warning-surface text-warning rounded-md px-3 py-2 text-[13px]" role="status">
           {notice}
         </p>
       ) : null}
@@ -54,12 +60,19 @@ export function AuthForm({
         const error = fieldErrors?.[field.name]?.[0];
         return (
           <Field key={key} label={field.label} htmlFor={field.name} hint={field.hint} error={error}>
-            <Input id={field.name} name={field.name} type={field.type} autoComplete={field.autoComplete} required aria-invalid={Boolean(error)} />
+            <Input
+              id={field.name}
+              name={field.name}
+              type={field.type}
+              autoComplete={field.autoComplete}
+              required
+              aria-invalid={Boolean(error)}
+            />
           </Field>
         );
       })}
       {state && !state.ok && !state.fieldErrors ? (
-        <p className="text-[13px] text-destructive" role="alert">
+        <p className="text-destructive text-[13px]" role="alert">
           {state.error}
         </p>
       ) : null}
@@ -72,9 +85,9 @@ export function AuthForm({
 
 export function AuthFooter({ prompt, href, label }: { prompt: string; href: string; label: string }) {
   return (
-    <p className="mt-5 text-center text-[13px] text-muted-foreground">
+    <p className="text-muted-foreground mt-5 text-center text-[13px]">
       {prompt}{" "}
-      <Link href={href} className="font-medium text-foreground underline-offset-4 hover:underline">
+      <Link href={href} className="text-foreground font-medium underline-offset-4 hover:underline">
         {label}
       </Link>
     </p>

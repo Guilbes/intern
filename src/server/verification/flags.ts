@@ -15,16 +15,28 @@ export type FlagInput = {
   now: Date;
 };
 
-const FREE_MAIL = /[a-z0-9._%+-]+@(gmail|yahoo|outlook|hotmail|aol|proton|protonmail|icloud|mail)\.[a-z.]{2,}/i;
+const FREE_MAIL =
+  /[a-z0-9._%+-]+@(gmail|yahoo|outlook|hotmail|aol|proton|protonmail|icloud|mail)\.[a-z.]{2,}/i;
 const PAYMENT =
   /\b((application|training|registration|processing|onboarding|background check|equipment|starter kit) fee|pay (a|an|the|your) (fee|deposit)|refundable deposit|wire transfer|money order|cashier'?s check|gift cards?|purchase (your own )?equipment (and|then) (be|get) reimbursed)\b/i;
-const CHAT_CONTACT = /\b(telegram|whatsapp|signal app|text (us|me|hr) at|contact (us|me|hr) on (telegram|whatsapp))\b/i;
+const CHAT_CONTACT =
+  /\b(telegram|whatsapp|signal app|text (us|me|hr) at|contact (us|me|hr) on (telegram|whatsapp))\b/i;
 const SENSITIVE =
   /\b(provide|send|submit|share|include)\b.{0,60}\b(social security number|ssn|bank account|routing number|credit card|debit card|passport (number|copy))\b/i;
 const UNREALISTIC_PAY =
   /(\$\s?[2-9]\d{2,}\s?(\/|per|an)\s?h(ou)?r\b|earn (up to )?\$\s?\d{1,2},?\d{3}\s?(\+)?\s?(per|a|every|each)\s?(week|day)\b|\$\s?\d{4,}\s?(per|a)\s?day\b)/i;
-const COMMISSION_ONLY = /\b(commission[- ]only|100% commission|commission[- ]based (pay|compensation) only|multi[- ]level marketing|recruit (others|friends) to)\b/i;
-const GENERIC_FORM_HOSTS = ["docs.google.com", "forms.gle", "bit.ly", "tinyurl.com", "t.co", "linktr.ee", "typeform.com", "jotform.com"];
+const COMMISSION_ONLY =
+  /\b(commission[- ]only|100% commission|commission[- ]based (pay|compensation) only|multi[- ]level marketing|recruit (others|friends) to)\b/i;
+const GENERIC_FORM_HOSTS = [
+  "docs.google.com",
+  "forms.gle",
+  "bit.ly",
+  "tinyurl.com",
+  "t.co",
+  "linktr.ee",
+  "typeform.com",
+  "jotform.com",
+];
 
 function hostOf(url: string): string | null {
   try {
@@ -46,7 +58,8 @@ export function detectSuspiciousFlags(input: FlagInput): SuspiciousFlag[] {
     flags.push({
       code: "payment_requested",
       severity: "high",
-      detail: "The posting mentions a fee, deposit or money transfer. Legitimate employers do not charge applicants.",
+      detail:
+        "The posting mentions a fee, deposit or money transfer. Legitimate employers do not charge applicants.",
     });
   }
   if (SENSITIVE.test(text)) {
@@ -87,7 +100,11 @@ export function detectSuspiciousFlags(input: FlagInput): SuspiciousFlag[] {
 
   const applyHost = hostOf(input.applyUrl);
   if (!applyHost) {
-    flags.push({ code: "invalid_apply_link", severity: "high", detail: "The application link is not a valid web address." });
+    flags.push({
+      code: "invalid_apply_link",
+      severity: "high",
+      detail: "The application link is not a valid web address.",
+    });
   } else if (GENERIC_FORM_HOSTS.some((host) => applyHost === host || applyHost.endsWith(`.${host}`))) {
     flags.push({
       code: "generic_form_application",

@@ -7,14 +7,19 @@ import { cn } from "@/lib/utils";
 export const Tabs = Primitive.Root;
 
 export function TabsList({ className, ...props }: ComponentProps<typeof Primitive.List>) {
-  return <Primitive.List className={cn("flex gap-4 overflow-x-auto border-b border-border", className)} {...props} />;
+  return (
+    <Primitive.List
+      className={cn("border-border flex gap-4 overflow-x-auto border-b", className)}
+      {...props}
+    />
+  );
 }
 
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof Primitive.Trigger>) {
   return (
     <Primitive.Trigger
       className={cn(
-        "-mb-px border-b-2 border-transparent px-0.5 pb-2 text-[13px] font-medium whitespace-nowrap text-muted-foreground hover:text-foreground data-[state=active]:border-foreground data-[state=active]:text-foreground",
+        "text-muted-foreground hover:text-foreground data-[state=active]:border-foreground data-[state=active]:text-foreground -mb-px border-b-2 border-transparent px-0.5 pb-2 text-[13px] font-medium whitespace-nowrap",
         className,
       )}
       {...props}

@@ -48,17 +48,47 @@ export function isInternshipTitle(title: string): boolean {
 
 // Ordered from most to least specific: the first rule that matches wins.
 const CATEGORY_RULES: ReadonlyArray<[InternshipCategory, RegExp]> = [
-  ["grc", /\b(grc|governance,? risk|risk (and|&) compliance|compliance (analyst|intern|specialist|associate)|security compliance|it compliance|privacy (analyst|intern))\b/i],
-  ["it_risk_management", /\b((it|technology|cyber|cybersecurity|information security|tech|operational) risk|risk (management|analyst|assurance|advisory)|it audit|technology audit|internal audit)\b/i],
-  ["security_analyst", /\b(security (operations|analyst)|soc (analyst|intern)|threat (intelligence|detection|hunting)|incident response|detection (and|&) response)\b/i],
-  ["cybersecurity", /\b(cyber ?security|information security|infosec|security (engineer|engineering|intern|research|architecture)|appsec|application security|product security|penetration|offensive security|cloud security|iam\b|identity (and|&) access)/i],
+  [
+    "grc",
+    /\b(grc|governance,? risk|risk (and|&) compliance|compliance (analyst|intern|specialist|associate)|security compliance|it compliance|privacy (analyst|intern))\b/i,
+  ],
+  [
+    "it_risk_management",
+    /\b((it|technology|cyber|cybersecurity|information security|tech|operational) risk|risk (management|analyst|assurance|advisory)|it audit|technology audit|internal audit)\b/i,
+  ],
+  [
+    "security_analyst",
+    /\b(security (operations|analyst)|soc (analyst|intern)|threat (intelligence|detection|hunting)|incident response|detection (and|&) response)\b/i,
+  ],
+  [
+    "cybersecurity",
+    /\b(cyber ?security|information security|infosec|security (engineer|engineering|intern|research|architecture)|appsec|application security|product security|penetration|offensive security|cloud security|iam\b|identity (and|&) access)/i,
+  ],
   ["help_desk", /\b(help ?desk|service ?desk)\b/i],
-  ["technical_support", /\b(technical support|tech support|support engineer|customer support engineer|product support|support specialist|technical solutions)\b/i],
-  ["it_support", /\b(it support|desktop support|it technician|it intern|end[- ]user (computing|support|services)|it operations|it specialist|it helpdesk|workplace technology|it services|it service)\b/i],
-  ["network_administration", /\b(network (admin|administrator|administration|engineer|engineering|operations|technician|intern)|noc\b|networking intern)/i],
-  ["systems_administration", /\b(systems? admin|sysadmin|systems? (engineer|engineering) intern|infrastructure|devops|site reliability|sre\b|cloud (engineer|operations|infrastructure)|platform engineer|it infrastructure)/i],
-  ["information_technology", /\b(information technology|information systems|\bit\b|business systems|enterprise (systems|applications)|corporate (engineering|it)|technology (intern|analyst))/i],
-  ["computer_science", /\b(software|developer|engineering intern|engineer intern|computer science|data (engineer|engineering|science|scientist|analyst)|machine learning|full[- ]?stack|back[- ]?end|front[- ]?end|\bqa\b|quality assurance|sdet|firmware|embedded|web development|mobile (developer|engineer)|research (scientist|engineer))/i],
+  [
+    "technical_support",
+    /\b(technical support|tech support|support engineer|customer support engineer|product support|support specialist|technical solutions)\b/i,
+  ],
+  [
+    "it_support",
+    /\b(it support|desktop support|it technician|it intern|end[- ]user (computing|support|services)|it operations|it specialist|it helpdesk|workplace technology|it services|it service)\b/i,
+  ],
+  [
+    "network_administration",
+    /\b(network (admin|administrator|administration|engineer|engineering|operations|technician|intern)|noc\b|networking intern)/i,
+  ],
+  [
+    "systems_administration",
+    /\b(systems? admin|sysadmin|systems? (engineer|engineering) intern|infrastructure|devops|site reliability|sre\b|cloud (engineer|operations|infrastructure)|platform engineer|it infrastructure)/i,
+  ],
+  [
+    "information_technology",
+    /\b(information technology|information systems|\bit\b|business systems|enterprise (systems|applications)|corporate (engineering|it)|technology (intern|analyst))/i,
+  ],
+  [
+    "computer_science",
+    /\b(software|developer|engineering intern|engineer intern|computer science|data (engineer|engineering|science|scientist|analyst)|machine learning|full[- ]?stack|back[- ]?end|front[- ]?end|\bqa\b|quality assurance|sdet|firmware|embedded|web development|mobile (developer|engineer)|research (scientist|engineer))/i,
+  ],
 ];
 
 /** Assign one of the supported categories, or null when the role is outside the scope of the app. */
@@ -77,8 +107,16 @@ export function classifyCategory(title: string, description = ""): InternshipCat
 export function detectArrangement(location: string | null | undefined, description = ""): WorkArrangement {
   const text = `${location ?? ""} ${description.slice(0, 1500)}`.toLowerCase();
   if (/\bhybrid\b/.test(text)) return "hybrid";
-  if (/\b(fully remote|100% remote|remote[- ]first|work from home|remote)\b/.test(location?.toLowerCase() ?? "")) return "remote";
-  if (/\b(fully remote|100% remote|remote position|remote role|remote internship|work from home|this (role|position) is remote)\b/.test(text)) return "remote";
+  if (
+    /\b(fully remote|100% remote|remote[- ]first|work from home|remote)\b/.test(location?.toLowerCase() ?? "")
+  )
+    return "remote";
+  if (
+    /\b(fully remote|100% remote|remote position|remote role|remote internship|work from home|this (role|position) is remote)\b/.test(
+      text,
+    )
+  )
+    return "remote";
   if (/\b(on[- ]?site|in[- ]office|in[- ]person)\b/.test(text)) return "onsite";
   return location && location.trim() ? "onsite" : "unknown";
 }
@@ -96,10 +134,16 @@ export function parseAtsUrl(rawUrl: string): AtsReference | null {
   const host = url.hostname.toLowerCase();
   const segments = url.pathname.split("/").filter(Boolean);
 
-  if (host === "boards.greenhouse.io" || host === "job-boards.greenhouse.io" || host === "boards.eu.greenhouse.io") {
+  if (
+    host === "boards.greenhouse.io" ||
+    host === "job-boards.greenhouse.io" ||
+    host === "boards.eu.greenhouse.io"
+  ) {
     if (segments[0] === "embed") {
       const token = url.searchParams.get("for");
-      return token ? { provider: "greenhouse", boardToken: token.toLowerCase(), jobId: url.searchParams.get("token") } : null;
+      return token
+        ? { provider: "greenhouse", boardToken: token.toLowerCase(), jobId: url.searchParams.get("token") }
+        : null;
     }
     const token = segments[0];
     if (!token) return null;
@@ -114,12 +158,17 @@ export function parseAtsUrl(rawUrl: string): AtsReference | null {
   if (host === "jobs.ashbyhq.com") {
     const token = segments[0];
     if (!token) return null;
-    return { provider: "ashby", boardToken: decodeURIComponent(token).toLowerCase(), jobId: segments[1] ?? null };
+    return {
+      provider: "ashby",
+      boardToken: decodeURIComponent(token).toLowerCase(),
+      jobId: segments[1] ?? null,
+    };
   }
   return null;
 }
 
-const TRACKING_PARAMS = /^(utm_.*|gh_src|gh_jid|source|src|ref|refid|referrer|trk|trackingid|lever-source.*|ashby_jid|fbclid|gclid|mc_.*)$/i;
+const TRACKING_PARAMS =
+  /^(utm_.*|gh_src|gh_jid|source|src|ref|refid|referrer|trk|trackingid|lever-source.*|ashby_jid|fbclid|gclid|mc_.*)$/i;
 
 /** Stable form of a URL for comparing sightings of the same page. */
 export function canonicalizeUrl(rawUrl: string): string | null {

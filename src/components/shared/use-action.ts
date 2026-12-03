@@ -8,7 +8,10 @@ import type { ActionResult } from "@/lib/result";
 export function useAction() {
   const [pending, startTransition] = useTransition();
   const run = useCallback(
-    <T,>(action: () => Promise<ActionResult<T>>, options: { success?: string; onSuccess?: (data: T) => void } = {}) => {
+    <T>(
+      action: () => Promise<ActionResult<T>>,
+      options: { success?: string; onSuccess?: (data: T) => void } = {},
+    ) => {
       startTransition(async () => {
         try {
           const result = await action();

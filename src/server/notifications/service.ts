@@ -17,14 +17,24 @@ export type NewNotification = {
  * Store in-app notifications, skipping types the user has muted and anything already sent.
  * Returns the notifications that were actually created.
  */
-export async function createNotifications(admin: AppSupabaseClient, notifications: NewNotification[]): Promise<NewNotification[]> {
+export async function createNotifications(
+  admin: AppSupabaseClient,
+  notifications: NewNotification[],
+): Promise<NewNotification[]> {
   if (notifications.length === 0) return [];
   const userIds = [...new Set(notifications.map((notification) => notification.userId))];
-  const { data: profiles, error: profileError } = await admin.from("profiles").select("id, muted_notification_types").in("id", userIds);
+  const { data: profiles, error: profileError } = await admin
+    .from("profiles")
+    .select("id, muted_notification_types")
+    .in("id", userIds);
   if (profileError) throw new Error(`Could not load notification preferences: ${profileError.message}`);
-  const muted = new Map((profiles ?? []).map((profile) => [profile.id, new Set(profile.muted_notification_types)]));
+  const muted = new Map(
+    (profiles ?? []).map((profile) => [profile.id, new Set(profile.muted_notification_types)]),
+  );
 
-  const allowed = notifications.filter((notification) => !muted.get(notification.userId)?.has(notification.type));
+  const allowed = notifications.filter(
+    (notification) => !muted.get(notification.userId)?.has(notification.type),
+  );
   if (allowed.length === 0) return [];
 
   const { data, error } = await admin
@@ -47,14 +57,22 @@ export async function createNotifications(admin: AppSupabaseClient, notification
 }
 
 function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
+  return text.replace(
+    /[&<>"']/g,
+    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char,
+  );
 }
 
 /**
  * Optional email delivery through Resend. Returns false (and sends nothing) when email is not
  * configured, so callers can treat email as best-effort.
  */
-export async function sendEmail(to: string, subject: string, paragraphs: string[], link?: { label: string; path: string }): Promise<boolean> {
+export async function sendEmail(
+  to: string,
+  subject: string,
+  paragraphs: string[],
+  link?: { label: string; path: string },
+): Promise<boolean> {
   const e = env();
   if (!e.RESEND_API_KEY || !e.EMAIL_FROM) return false;
   const href = link ? new URL(link.path, e.NEXT_PUBLIC_APP_URL).toString() : null;
@@ -66,7 +84,13 @@ export async function sendEmail(to: string, subject: string, paragraphs: string[
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${e.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: e.EMAIL_FROM, to, subject, html, text: [...paragraphs, href ?? ""].join("\n\n") }),
+      body: JSON.stringify({
+        from: e.EMAIL_FROM,
+        to,
+        subject,
+        html,
+        text: [...paragraphs, href ?? ""].join("\n\n"),
+      }),
       signal: AbortSignal.timeout(15_000),
     });
     return response.ok;

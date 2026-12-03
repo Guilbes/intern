@@ -11,11 +11,18 @@ export function ok<T>(data?: T, message?: string): ActionResult<T | undefined> {
   return { ok: true, data, message };
 }
 
-export function fail(error: string, fieldErrors?: Record<string, string[]>): { ok: false; error: string; fieldErrors?: Record<string, string[]> } {
+export function fail(
+  error: string,
+  fieldErrors?: Record<string, string[]>,
+): { ok: false; error: string; fieldErrors?: Record<string, string[]> } {
   return { ok: false, error, fieldErrors };
 }
 
-export function validationFailure(error: z.ZodError): { ok: false; error: string; fieldErrors: Record<string, string[]> } {
+export function validationFailure(error: z.ZodError): {
+  ok: false;
+  error: string;
+  fieldErrors: Record<string, string[]>;
+} {
   const fieldErrors: Record<string, string[]> = {};
   for (const issue of error.issues) {
     const key = issue.path.join(".") || "form";

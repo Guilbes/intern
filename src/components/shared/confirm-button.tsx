@@ -42,7 +42,11 @@ export function ConfirmButton({
           <DialogClose asChild>
             <Button>Cancel</Button>
           </DialogClose>
-          <Button variant="destructive" disabled={pending} onClick={() => run(action, { success, onSuccess: () => setOpen(false) })}>
+          <Button
+            variant="destructive"
+            disabled={pending}
+            onClick={() => run(action, { success, onSuccess: () => setOpen(false) })}
+          >
             {confirmLabel}
           </Button>
         </div>

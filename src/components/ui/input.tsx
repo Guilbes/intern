@@ -21,11 +21,17 @@ export function Select({ className, children, ...props }: ComponentProps<"select
 }
 
 export function Label({ className, ...props }: ComponentProps<"label">) {
-  return <label className={cn("text-[13px] font-medium text-foreground", className)} {...props} />;
+  return <label className={cn("text-foreground text-[13px] font-medium", className)} {...props} />;
 }
 
 export function Checkbox({ className, ...props }: Omit<ComponentProps<"input">, "type">) {
-  return <input type="checkbox" className={cn("size-4 rounded border-border-strong accent-[var(--primary)]", className)} {...props} />;
+  return (
+    <input
+      type="checkbox"
+      className={cn("border-border-strong size-4 rounded accent-[var(--primary)]", className)}
+      {...props}
+    />
+  );
 }
 
 /** Label, control, optional hint and error for one form field. */
@@ -49,11 +55,11 @@ export function Field({
       <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {error ? (
-        <p className="text-xs text-destructive" role="alert">
+        <p className="text-destructive text-xs" role="alert">
           {error}
         </p>
       ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p className="text-muted-foreground text-xs">{hint}</p>
       ) : null}
     </div>
   );

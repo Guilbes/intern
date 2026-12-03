@@ -22,7 +22,9 @@ function refresh(listing: string) {
 }
 
 /** Save a listing to the application tracker. Does not contact the employer. */
-export async function saveListingToTracker(rawListingId: string): Promise<ActionResult<{ applicationId: string; created: boolean }>> {
+export async function saveListingToTracker(
+  rawListingId: string,
+): Promise<ActionResult<{ applicationId: string; created: boolean }>> {
   return runAction("listing-track", async ({ supabase, user }) => {
     const listing = listingId(rawListingId);
     const result = await trackListing(supabase, user.id, listing, "saved");
@@ -34,7 +36,12 @@ export async function saveListingToTracker(rawListingId: string): Promise<Action
 export async function dismissListing(rawListingId: string): Promise<ActionResult> {
   return runAction("listing-dismiss", async ({ supabase, user }) => {
     const listing = listingId(rawListingId);
-    const { error } = await supabase.from("dismissed_listings").upsert({ user_id: user.id, listing_id: listing }, { onConflict: "user_id,listing_id", ignoreDuplicates: true });
+    const { error } = await supabase
+      .from("dismissed_listings")
+      .upsert(
+        { user_id: user.id, listing_id: listing },
+        { onConflict: "user_id,listing_id", ignoreDuplicates: true },
+      );
     if (error) throw new Error(`Could not hide the listing: ${error.message}`);
     refresh(listing);
   });
@@ -43,7 +50,11 @@ export async function dismissListing(rawListingId: string): Promise<ActionResult
 export async function restoreListing(rawListingId: string): Promise<ActionResult> {
   return runAction("listing-restore", async ({ supabase, user }) => {
     const listing = listingId(rawListingId);
-    const { error } = await supabase.from("dismissed_listings").delete().eq("user_id", user.id).eq("listing_id", listing);
+    const { error } = await supabase
+      .from("dismissed_listings")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("listing_id", listing);
     if (error) throw new Error(`Could not restore the listing: ${error.message}`);
     refresh(listing);
   });

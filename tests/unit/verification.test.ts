@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { assessEvidenceConfidence, summarizeEvidence, type EvidenceRecord } from "@/server/verification/evidence-rules";
+import {
+  assessEvidenceConfidence,
+  summarizeEvidence,
+  type EvidenceRecord,
+} from "@/server/verification/evidence-rules";
 import { detectSuspiciousFlags, type FlagInput } from "@/server/verification/flags";
 import { classifyLink } from "@/server/verification/link-classifier";
-import { computeVerification, VERIFICATION_WEIGHTS, type VerificationSignals } from "@/server/verification/scoring";
+import {
+  computeVerification,
+  VERIFICATION_WEIGHTS,
+  type VerificationSignals,
+} from "@/server/verification/scoring";
 
 const NOW = new Date("2026-12-01T00:00:00Z");
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000);
@@ -39,14 +47,21 @@ describe("computeVerification", () => {
   });
 
   it("reaches the top tier only with verified hire evidence", () => {
-    const outcome = computeVerification(signals({ evidence: { verifiedHire: 1, recruiting: 0, unconfirmed: 0, total: 1 } }));
+    const outcome = computeVerification(
+      signals({ evidence: { verifiedHire: 1, recruiting: 0, unconfirmed: 0, total: 1 } }),
+    );
     expect(outcome.tier).toBe("verified_recent_hire");
     expect(outcome.score).toBe(100);
   });
 
   it("does not treat a working link on a job board as proof of an active posting", () => {
     const outcome = computeVerification(
-      signals({ sourceType: "job_board", onOfficialSite: null, inLiveFeed: null, applicationStatus: "unknown" }),
+      signals({
+        sourceType: "job_board",
+        onOfficialSite: null,
+        inLiveFeed: null,
+        applicationStatus: "unknown",
+      }),
     );
     expect(outcome.tier).toBe("unconfirmed");
     expect(outcome.score).toBeLessThan(50);
@@ -68,13 +83,16 @@ describe("computeVerification", () => {
   it("marks closed, removed and broken postings as stale", () => {
     expect(computeVerification(signals({ applicationStatus: "closed" })).tier).toBe("stale_or_suspicious");
     expect(computeVerification(signals({ inLiveFeed: false })).tier).toBe("stale_or_suspicious");
-    expect(computeVerification(signals({ linkStatus: "broken", inLiveFeed: null })).tier).toBe("stale_or_suspicious");
+    expect(computeVerification(signals({ linkStatus: "broken", inLiveFeed: null })).tier).toBe(
+      "stale_or_suspicious",
+    );
   });
 
   it("marks very old unconfirmed postings as stale but keeps old ones that are still in the live feed", () => {
-    expect(computeVerification(signals({ postedAt: daysAgo(200), inLiveFeed: null, sourceType: "job_board" })).tier).toBe(
-      "stale_or_suspicious",
-    );
+    expect(
+      computeVerification(signals({ postedAt: daysAgo(200), inLiveFeed: null, sourceType: "job_board" }))
+        .tier,
+    ).toBe("stale_or_suspicious");
     expect(computeVerification(signals({ postedAt: daysAgo(160) })).tier).toBe("verified_active_posting");
   });
 
@@ -84,7 +102,9 @@ describe("computeVerification", () => {
     expect(medium.score).toBe(78);
     expect(medium.tier).toBe("verified_active_posting");
 
-    const many = computeVerification(signals({ flags: [flag("high", "a"), flag("high", "b"), flag("high", "c"), flag("high", "d")] }));
+    const many = computeVerification(
+      signals({ flags: [flag("high", "a"), flag("high", "b"), flag("high", "c"), flag("high", "d")] }),
+    );
     expect(many.breakdown.penalties.reduce((sum, p) => sum + p.points, 0)).toBe(40);
     expect(many.tier).toBe("stale_or_suspicious");
   });
@@ -110,28 +130,52 @@ describe("computeVerification", () => {
   it("handles a missing posting date without inventing one", () => {
     const outcome = computeVerification(signals({ postedAt: null }));
     expect(outcome.postingAgeDays).toBeNull();
-    expect(outcome.breakdown.components.find((c) => c.key === "recency")?.explanation).toMatch(/not available/);
+    expect(outcome.breakdown.components.find((c) => c.key === "recency")?.explanation).toMatch(
+      /not available/,
+    );
   });
 });
 
 describe("evidence rules", () => {
-  const base = { now: NOW, method: "llm" as const, mentionsInternsOrEntryLevel: true, explicitHireStatement: true };
+  const base = {
+    now: NOW,
+    method: "llm" as const,
+    mentionsInternsOrEntryLevel: true,
+    explicitHireStatement: true,
+  };
 
   it("grants high confidence only to recent, explicit, official announcements classified by the model", () => {
-    const facts = { ...base, type: "intern_welcome_announcement" as const, isOfficialSource: true, publishedAt: daysAgo(60) };
+    const facts = {
+      ...base,
+      type: "intern_welcome_announcement" as const,
+      isOfficialSource: true,
+      publishedAt: daysAgo(60),
+    };
     expect(assessEvidenceConfidence(facts)).toBe("high");
     expect(assessEvidenceConfidence({ ...facts, method: "heuristic" })).toBe("medium");
     expect(assessEvidenceConfidence({ ...facts, publishedAt: null })).toBe("medium");
     expect(assessEvidenceConfidence({ ...facts, publishedAt: daysAgo(500) })).toBe("medium");
-    expect(assessEvidenceConfidence({ ...facts, isOfficialSource: false, explicitHireStatement: false })).toBe("low");
+    expect(
+      assessEvidenceConfidence({ ...facts, isOfficialSource: false, explicitHireStatement: false }),
+    ).toBe("low");
   });
 
   it("never rates a personal profile update as high confidence", () => {
     expect(
-      assessEvidenceConfidence({ ...base, type: "employee_profile_update", isOfficialSource: true, publishedAt: daysAgo(10) }),
+      assessEvidenceConfidence({
+        ...base,
+        type: "employee_profile_update",
+        isOfficialSource: true,
+        publishedAt: daysAgo(10),
+      }),
     ).toBe("medium");
     expect(
-      assessEvidenceConfidence({ ...base, type: "employee_profile_update", isOfficialSource: false, publishedAt: null }),
+      assessEvidenceConfidence({
+        ...base,
+        type: "employee_profile_update",
+        isOfficialSource: false,
+        publishedAt: null,
+      }),
     ).toBe("low");
   });
 
@@ -181,21 +225,35 @@ describe("detectSuspiciousFlags", () => {
     const flags = detectSuspiciousFlags(
       input({
         description:
-          "Pay a training fee to start. Contact HR on Telegram or hr.acme@gmail.com. Please send your bank account details. ".repeat(4),
+          "Pay a training fee to start. Contact HR on Telegram or hr.acme@gmail.com. Please send your bank account details. ".repeat(
+            4,
+          ),
       }),
     );
     expect(codes(flags)).toEqual(
-      expect.arrayContaining(["payment_requested", "chat_app_contact", "personal_email_contact", "sensitive_information_requested"]),
+      expect.arrayContaining([
+        "payment_requested",
+        "chat_app_contact",
+        "personal_email_contact",
+        "sensitive_information_requested",
+      ]),
     );
   });
 
   it("flags generic forms, age and reposting, and only judges length when the full text is known", () => {
-    expect(codes(detectSuspiciousFlags(input({ applyUrl: "https://forms.gle/abc" })))).toContain("generic_form_application");
+    expect(codes(detectSuspiciousFlags(input({ applyUrl: "https://forms.gle/abc" })))).toContain(
+      "generic_form_application",
+    );
     expect(codes(detectSuspiciousFlags(input({ postedAt: daysAgo(100) })))).toContain("old_posting");
     expect(codes(detectSuspiciousFlags(input({ postedAt: daysAgo(200) })))).toContain("very_old_posting");
-    expect(detectSuspiciousFlags(input({ repostCount: 3 })).find((f) => f.code === "reposted_repeatedly")?.severity).toBe("high");
+    expect(
+      detectSuspiciousFlags(input({ repostCount: 3 })).find((f) => f.code === "reposted_repeatedly")
+        ?.severity,
+    ).toBe("high");
     expect(codes(detectSuspiciousFlags(input({ description: "Short." })))).toContain("vague_description");
-    expect(codes(detectSuspiciousFlags(input({ description: "Short.", hasFullDescription: false })))).not.toContain("vague_description");
+    expect(
+      codes(detectSuspiciousFlags(input({ description: "Short.", hasFullDescription: false }))),
+    ).not.toContain("vague_description");
   });
 });
 
@@ -222,7 +280,9 @@ describe("classifyLink", () => {
       linkStatus: "working",
       applicationStatus: "closed",
     });
-    expect(observe({ bodyText: "We are no longer accepting applications for this role" }).applicationStatus).toBe("closed");
+    expect(
+      observe({ bodyText: "We are no longer accepting applications for this role" }).applicationStatus,
+    ).toBe("closed");
   });
 
   it("detects redirects to error and generic pages", () => {
@@ -230,7 +290,12 @@ describe("classifyLink", () => {
       linkStatus: "redirected_generic",
       applicationStatus: "closed",
     });
-    expect(observe({ requestedUrl: "https://acme.com/careers/it-intern-42", finalUrl: "https://acme.com/careers" })).toMatchObject({
+    expect(
+      observe({
+        requestedUrl: "https://acme.com/careers/it-intern-42",
+        finalUrl: "https://acme.com/careers",
+      }),
+    ).toMatchObject({
       linkStatus: "redirected_generic",
       applicationStatus: "unknown",
     });

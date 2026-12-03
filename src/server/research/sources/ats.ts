@@ -101,7 +101,11 @@ const leverSchema = z.array(
     applyUrl: z.string().nullish(),
     createdAt: z.number().nullish(),
     categories: z
-      .object({ commitment: z.string().nullish(), location: z.string().nullish(), team: z.string().nullish() })
+      .object({
+        commitment: z.string().nullish(),
+        location: z.string().nullish(),
+        team: z.string().nullish(),
+      })
       .nullish(),
     descriptionPlain: z.string().nullish(),
     additionalPlain: z.string().nullish(),
@@ -113,8 +117,13 @@ const leverSchema = z.array(
 
 export function parseLeverFeed(data: unknown, companyName: string): RawPosting[] {
   return leverSchema.parse(data).map((posting) => {
-    const lists = (posting.lists ?? []).map((list) => `${list.text ?? ""}\n${htmlToText(list.content ?? "")}`).join("\n\n");
-    const description = [posting.descriptionPlain, lists, posting.additionalPlain].filter(Boolean).join("\n\n").trim();
+    const lists = (posting.lists ?? [])
+      .map((list) => `${list.text ?? ""}\n${htmlToText(list.content ?? "")}`)
+      .join("\n\n");
+    const description = [posting.descriptionPlain, lists, posting.additionalPlain]
+      .filter(Boolean)
+      .join("\n\n")
+      .trim();
     return {
       sourceName: "lever",
       sourceType: "company_ats",
@@ -192,17 +201,29 @@ const PARSERS: Record<AtsProvider, (data: unknown, companyName: string) => RawPo
 };
 
 /** Read every open posting from a company's official job feed. */
-export async function fetchAtsFeed(provider: AtsProvider, token: string, companyName: string): Promise<FeedResult> {
+export async function fetchAtsFeed(
+  provider: AtsProvider,
+  token: string,
+  companyName: string,
+): Promise<FeedResult> {
   if (!isValidBoardToken(token)) return { status: "error", error: "Invalid board identifier" };
   const response = await fetchJson(feedUrl(provider, token));
   if (!response.ok) {
-    if (response.status === 404) return { status: "not_found", error: "The company's job board was not found at this address" };
+    if (response.status === 404)
+      return { status: "not_found", error: "The company's job board was not found at this address" };
     return { status: "error", error: response.error };
   }
   try {
-    return { status: "ok", postings: PARSERS[provider](response.data, companyName), boardUrl: boardUrl(provider, token) };
+    return {
+      status: "ok",
+      postings: PARSERS[provider](response.data, companyName),
+      boardUrl: boardUrl(provider, token),
+    };
   } catch (error) {
-    return { status: "error", error: `Unexpected feed format: ${error instanceof Error ? error.message.slice(0, 200) : "parse error"}` };
+    return {
+      status: "error",
+      error: `Unexpected feed format: ${error instanceof Error ? error.message.slice(0, 200) : "parse error"}`,
+    };
   }
 }
 

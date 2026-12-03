@@ -11,7 +11,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function UserMenu({ name, email, signOutAction }: { name: string; email: string; signOutAction: () => Promise<void> }) {
+export function UserMenu({
+  name,
+  email,
+  signOutAction,
+}: {
+  name: string;
+  email: string;
+  signOutAction: () => Promise<void>;
+}) {
   const initials = name
     .split(/\s+/)
     .map((part) => part[0])
@@ -22,14 +30,14 @@ export function UserMenu({ name, email, signOutAction }: { name: string; email: 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex size-7 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-foreground hover:bg-border"
+        className="bg-muted text-foreground hover:bg-border flex size-7 items-center justify-center rounded-full text-[11px] font-semibold"
         aria-label="Account menu"
       >
         {initials || "?"}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>
-          <span className="block text-[13px] font-medium text-foreground">{name}</span>
+          <span className="text-foreground block text-[13px] font-medium">{name}</span>
           <span className="block max-w-52 truncate">{email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

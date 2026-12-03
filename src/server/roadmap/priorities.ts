@@ -36,7 +36,9 @@ const EASE: Record<SkillDifficulty, number> = { beginner: 1.2, intermediate: 1, 
  * How much learning this skill would help right now. Demand comes only from real, active
  * listings: a skill nobody asks for scores zero and is never recommended.
  */
-export function priorityScore(skill: Pick<RoadmapSkill, "requiredCount" | "preferredCount" | "difficulty" | "status" | "onResume">): number {
+export function priorityScore(
+  skill: Pick<RoadmapSkill, "requiredCount" | "preferredCount" | "difficulty" | "status" | "onResume">,
+): number {
   if (skill.onResume || skill.status === "completed") return 0;
   const demand = skill.requiredCount + skill.preferredCount * 0.5;
   if (demand === 0) return 0;
@@ -54,7 +56,9 @@ export function recommendSkills(skills: readonly RoadmapSkill[], limit = 6): Roa
 
 export function recommendationReason(skill: RoadmapSkill, totalListings: number): string {
   const share = totalListings > 0 ? Math.round((skill.listingCount / totalListings) * 100) : 0;
-  const parts = [`Requested by ${skill.listingCount} of ${totalListings} active internships in your categories (${share}%)`];
+  const parts = [
+    `Requested by ${skill.listingCount} of ${totalListings} active internships in your categories (${share}%)`,
+  ];
   if (skill.requiredCount > 0) parts.push(`required in ${skill.requiredCount}`);
   parts.push(`${skill.difficulty} difficulty`);
   if (skill.status === "learning") parts.push("you are already learning it");

@@ -5,7 +5,14 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/result";
 import { runAction, UserError } from "@/server/action";
-import { deleteVersion, renameVersion, reparseVersion, resetProfileCorrections, saveProfileCorrections, setPrimaryVersion } from "@/server/resume/service";
+import {
+  deleteVersion,
+  renameVersion,
+  reparseVersion,
+  resetProfileCorrections,
+  saveProfileCorrections,
+  setPrimaryVersion,
+} from "@/server/resume/service";
 
 const id = z.uuid();
 const label = z.string().trim().min(1, "Enter a name.").max(120, "Keep the name under 120 characters.");

@@ -5,7 +5,13 @@ import { useState } from "react";
 import { useAction } from "@/components/shared/use-action";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Field, Input } from "@/components/ui/input";
 import { deleteResumeVersion, renameResumeVersion, setPrimaryResume } from "@/app/(app)/resumes/actions";
 
@@ -36,7 +42,13 @@ export function VersionActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {!isPrimary && canBePrimary ? (
-            <DropdownMenuItem onSelect={() => run(() => setPrimaryResume(versionId), { success: `"${label}" is now your primary resume. Matches were recalculated.` })}>
+            <DropdownMenuItem
+              onSelect={() =>
+                run(() => setPrimaryResume(versionId), {
+                  success: `"${label}" is now your primary resume. Matches were recalculated.`,
+                })
+              }
+            >
               <Star aria-hidden /> Set as primary
             </DropdownMenuItem>
           ) : null}
@@ -66,11 +78,21 @@ export function VersionActions({
             className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
-              run(() => renameResumeVersion(versionId, name), { success: "Renamed.", onSuccess: () => setDialog(null) });
+              run(() => renameResumeVersion(versionId, name), {
+                success: "Renamed.",
+                onSuccess: () => setDialog(null),
+              });
             }}
           >
             <Field label="Name" htmlFor={`rename-${versionId}`}>
-              <Input id={`rename-${versionId}`} value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus />
+              <Input
+                id={`rename-${versionId}`}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                maxLength={120}
+                required
+                autoFocus
+              />
             </Field>
             <div className="flex justify-end gap-2">
               <DialogClose asChild>
@@ -98,7 +120,16 @@ export function VersionActions({
             <DialogClose asChild>
               <Button>Cancel</Button>
             </DialogClose>
-            <Button variant="destructive" disabled={pending} onClick={() => run(() => deleteResumeVersion(versionId, redirectAfterDelete), { success: "Resume version deleted.", onSuccess: () => setDialog(null) })}>
+            <Button
+              variant="destructive"
+              disabled={pending}
+              onClick={() =>
+                run(() => deleteResumeVersion(versionId, redirectAfterDelete), {
+                  success: "Resume version deleted.",
+                  onSuccess: () => setDialog(null),
+                })
+              }
+            >
               Delete version
             </Button>
           </div>

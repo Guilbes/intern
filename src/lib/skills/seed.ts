@@ -5,7 +5,8 @@ const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
 /** SQL that makes the `skills` table match the taxonomy in code. Idempotent: upserts by slug. */
 export function buildSkillSeedSql(): string {
   const rows = SKILL_TAXONOMY.map((skill) => {
-    const aliases = skill.aliases.length > 0 ? `array[${skill.aliases.map(quote).join(", ")}]::text[]` : "'{}'::text[]";
+    const aliases =
+      skill.aliases.length > 0 ? `array[${skill.aliases.map(quote).join(", ")}]::text[]` : "'{}'::text[]";
     return `  (${quote(skill.slug)}, ${quote(skill.name)}, ${quote(skill.category)}, ${aliases}, ${quote(skill.difficulty)}, ${quote(JSON.stringify(skill.resources))}::jsonb)`;
   });
   return [

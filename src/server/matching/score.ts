@@ -41,7 +41,10 @@ function names(keys: string[], originals: Map<string, string>): string[] {
   return keys.map((key) => skillDisplayName(key, originals.get(key)));
 }
 
-function partition(requested: string[], have: Set<string>): { matched: string[]; missing: string[]; originals: Map<string, string> } {
+function partition(
+  requested: string[],
+  have: Set<string>,
+): { matched: string[]; missing: string[]; originals: Map<string, string> } {
   const originals = new Map<string, string>();
   const matched: string[] = [];
   const missing: string[] = [];
@@ -70,7 +73,9 @@ function locationMatches(listingLocation: string, places: string[]): boolean {
       .split(/[,/]+/)
       .map((token) => token.trim())
       .filter((token) => token.length >= 2);
-    return tokens.some((token) => new RegExp(`(^|[^a-z])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(haystack));
+    return tokens.some((token) =>
+      new RegExp(`(^|[^a-z])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(haystack),
+    );
   });
 }
 
@@ -80,7 +85,11 @@ function locationMatches(listingLocation: string, places: string[]): boolean {
  * Required and preferred qualifications are scored separately: missing a preferred item costs
  * a little, missing a required one costs more, and neither automatically rejects a listing.
  */
-export function computeMatch(listing: MatchListing, candidate: CandidateProfile, now: Date = new Date()): MatchResult {
+export function computeMatch(
+  listing: MatchListing,
+  candidate: CandidateProfile,
+  now: Date = new Date(),
+): MatchResult {
   const req = listing.requirements;
   const components: Component[] = [];
   const met: Qualification[] = [];
@@ -123,14 +132,22 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
       const label = EDUCATION_LABELS[req.educationLevel];
       if (!candidate.educationLevel) {
         levelRatio = 0.5;
-        unmet.push({ label: `Pursuing or holding ${label}`, detail: "Your education level is not on your profile or resume yet.", level: "required" });
+        unmet.push({
+          label: `Pursuing or holding ${label}`,
+          detail: "Your education level is not on your profile or resume yet.",
+          level: "required",
+        });
         recommendations.push("Add your degree level to Settings so education requirements can be checked.");
       } else {
-        const gap = EDUCATION_ORDER.indexOf(req.educationLevel) - EDUCATION_ORDER.indexOf(candidate.educationLevel);
+        const gap =
+          EDUCATION_ORDER.indexOf(req.educationLevel) - EDUCATION_ORDER.indexOf(candidate.educationLevel);
         levelRatio = gap <= 0 ? 1 : gap === 1 ? 0.5 : 0;
         (gap <= 0 ? met : unmet).push({
           label: `Pursuing or holding ${label}`,
-          detail: gap <= 0 ? "Your education meets this." : `Your profile shows ${EDUCATION_LABELS[candidate.educationLevel]}.`,
+          detail:
+            gap <= 0
+              ? "Your education meets this."
+              : `Your profile shows ${EDUCATION_LABELS[candidate.educationLevel]}.`,
           level: "required",
         });
       }
@@ -149,12 +166,18 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
         level: "required",
       });
     }
-    const ratio = req.educationLevel && req.educationFields.length > 0 ? levelRatio * 0.6 + fieldRatio * 0.4 : levelRatio * fieldRatio;
+    const ratio =
+      req.educationLevel && req.educationFields.length > 0
+        ? levelRatio * 0.6 + fieldRatio * 0.4
+        : levelRatio * fieldRatio;
     components.push({
       key: "education",
       label: "Education",
       ratio,
-      explanation: ratio >= 0.99 ? "You meet the stated education requirements." : "You partly meet the stated education requirements.",
+      explanation:
+        ratio >= 0.99
+          ? "You meet the stated education requirements."
+          : "You partly meet the stated education requirements.",
     });
   }
 
@@ -174,18 +197,43 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
   const requiredCerts = partition(req.requiredCertifications, candidate.skillKeys);
   const preferredCerts = partition(req.preferredCertifications, candidate.skillKeys);
   const certDenominator =
-    requiredCerts.matched.length + requiredCerts.missing.length + (preferredCerts.matched.length + preferredCerts.missing.length) * 0.5;
+    requiredCerts.matched.length +
+    requiredCerts.missing.length +
+    (preferredCerts.matched.length + preferredCerts.missing.length) * 0.5;
   if (certDenominator > 0) {
     const ratio = (requiredCerts.matched.length + preferredCerts.matched.length * 0.5) / certDenominator;
-    for (const key of requiredCerts.matched) met.push({ label: skillDisplayName(key, requiredCerts.originals.get(key)), detail: "Certification on your resume.", level: "required" });
-    for (const key of requiredCerts.missing) unmet.push({ label: skillDisplayName(key, requiredCerts.originals.get(key)), detail: "Required certification not found on your resume.", level: "required" });
-    for (const key of preferredCerts.matched) met.push({ label: skillDisplayName(key, preferredCerts.originals.get(key)), detail: "Preferred certification on your resume.", level: "preferred" });
-    for (const key of preferredCerts.missing) unmet.push({ label: skillDisplayName(key, preferredCerts.originals.get(key)), detail: "Preferred certification, not required.", level: "preferred" });
+    for (const key of requiredCerts.matched)
+      met.push({
+        label: skillDisplayName(key, requiredCerts.originals.get(key)),
+        detail: "Certification on your resume.",
+        level: "required",
+      });
+    for (const key of requiredCerts.missing)
+      unmet.push({
+        label: skillDisplayName(key, requiredCerts.originals.get(key)),
+        detail: "Required certification not found on your resume.",
+        level: "required",
+      });
+    for (const key of preferredCerts.matched)
+      met.push({
+        label: skillDisplayName(key, preferredCerts.originals.get(key)),
+        detail: "Preferred certification on your resume.",
+        level: "preferred",
+      });
+    for (const key of preferredCerts.missing)
+      unmet.push({
+        label: skillDisplayName(key, preferredCerts.originals.get(key)),
+        detail: "Preferred certification, not required.",
+        level: "preferred",
+      });
     components.push({
       key: "certifications",
       label: "Certifications",
       ratio,
-      explanation: ratio >= 0.99 ? "You hold the certifications mentioned." : "Some mentioned certifications are not on your resume.",
+      explanation:
+        ratio >= 0.99
+          ? "You hold the certifications mentioned."
+          : "Some mentioned certifications are not on your resume.",
     });
   }
 
@@ -202,11 +250,16 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
       ratio,
       explanation: `Your resume covers ${covered.length} of ${req.coursework.length} coursework areas mentioned.`,
     });
-    if (ratio < 1) recommendations.push("List relevant coursework on your resume; this listing asks about it.");
+    if (ratio < 1)
+      recommendations.push("List relevant coursework on your resume; this listing asks about it.");
   }
 
   // ----- Projects -----
-  const allRequestedKeys = [...required.matched, ...required.missing, ...(statedSkills ? [...preferred.matched, ...preferred.missing] : [])];
+  const allRequestedKeys = [
+    ...required.matched,
+    ...required.missing,
+    ...(statedSkills ? [...preferred.matched, ...preferred.missing] : []),
+  ];
   if (allRequestedKeys.length > 0) {
     const demonstrated = allRequestedKeys.filter((key) => candidate.projectSkillKeys.has(key));
     const target = Math.min(3, allRequestedKeys.length);
@@ -221,9 +274,13 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
           : `Your projects demonstrate ${demonstrated.length} of the skills this listing asks for.`,
     });
     if (ratio < 1) {
-      const gap = [...required.missing, ...required.matched].filter((key) => !candidate.projectSkillKeys.has(key)).slice(0, 2);
+      const gap = [...required.missing, ...required.matched]
+        .filter((key) => !candidate.projectSkillKeys.has(key))
+        .slice(0, 2);
       if (gap.length > 0) {
-        recommendations.push(`Add or build a project that shows ${names(gap, required.originals).join(" and ")}.`);
+        recommendations.push(
+          `Add or build a project that shows ${names(gap, required.originals).join(" and ")}.`,
+        );
       }
     }
   }
@@ -236,7 +293,12 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
     eligibilityChecks.push(ratio);
     (ratio === 1 ? met : unmet).push({
       label: "U.S. citizenship required",
-      detail: status === null ? "Your work authorization is not set in Settings." : ratio === 1 ? "You meet this." : "Your profile shows a different status.",
+      detail:
+        status === null
+          ? "Your work authorization is not set in Settings."
+          : ratio === 1
+            ? "You meet this."
+            : "Your profile shows a different status.",
       level: "required",
     });
   }
@@ -246,7 +308,12 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
     eligibilityChecks.push(ratio);
     (ratio === 1 ? met : unmet).push({
       label: "No visa sponsorship offered",
-      detail: status === null ? "Your work authorization is not set in Settings." : ratio === 1 ? "You do not need sponsorship." : "Your profile says you need sponsorship.",
+      detail:
+        status === null
+          ? "Your work authorization is not set in Settings."
+          : ratio === 1
+            ? "You do not need sponsorship."
+            : "Your profile says you need sponsorship.",
       level: "required",
     });
   }
@@ -256,12 +323,21 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
     eligibilityChecks.push(ratio);
     (ratio === 1 ? met : unmet).push({
       label: "Currently enrolled student",
-      detail: enrolled === null ? "Your graduation date is not set." : enrolled ? "Your graduation date is in the future." : "Your graduation date has passed.",
+      detail:
+        enrolled === null
+          ? "Your graduation date is not set."
+          : enrolled
+            ? "Your graduation date is in the future."
+            : "Your graduation date has passed.",
       level: "required",
     });
   }
   if (req.clearanceRequired === true) {
-    unmet.push({ label: "Security clearance or public trust", detail: "Clearance eligibility cannot be checked from a resume; read the posting carefully.", level: "required" });
+    unmet.push({
+      label: "Security clearance or public trust",
+      detail: "Clearance eligibility cannot be checked from a resume; read the posting carefully.",
+      level: "required",
+    });
   }
   if (eligibilityChecks.length > 0) {
     const ratio = Math.min(...eligibilityChecks);
@@ -269,7 +345,10 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
       key: "eligibility",
       label: "Internship eligibility",
       ratio,
-      explanation: ratio === 1 ? "You meet the stated eligibility rules." : "At least one eligibility rule is unmet or unknown.",
+      explanation:
+        ratio === 1
+          ? "You meet the stated eligibility rules."
+          : "At least one eligibility rule is unmet or unknown.",
     });
   }
 
@@ -277,7 +356,8 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
   if (listing.arrangement !== "unknown" || listing.location) {
     let ratio: number;
     let explanation: string;
-    const acceptsArrangement = listing.arrangement === "unknown" || candidate.preferredArrangements.includes(listing.arrangement);
+    const acceptsArrangement =
+      listing.arrangement === "unknown" || candidate.preferredArrangements.includes(listing.arrangement);
     if (!acceptsArrangement) {
       ratio = 0.2;
       explanation = `This role is ${listing.arrangement}, which is not among your preferred work arrangements.`;
@@ -308,9 +388,14 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
   const score =
     totalWeight === 0
       ? 0
-      : Math.round((components.reduce((sum, component) => sum + component.ratio * MATCH_WEIGHTS[component.key], 0) / totalWeight) * 100);
+      : Math.round(
+          (components.reduce((sum, component) => sum + component.ratio * MATCH_WEIGHTS[component.key], 0) /
+            totalWeight) *
+            100,
+        );
 
-  const verdict: MatchResult["verdict"] = score >= 75 ? "strong" : score >= 55 ? "good" : score >= 35 ? "stretch" : "poor";
+  const verdict: MatchResult["verdict"] =
+    score >= 75 ? "strong" : score >= 55 ? "good" : score >= 35 ? "stretch" : "poor";
 
   const missingRequiredNames = names(required.missing, required.originals);
   const missingPreferredNames = statedSkills ? names(preferred.missing, preferred.originals) : [];
@@ -318,7 +403,9 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
     recommendations.unshift(`Learn or document ${name}: it is a required skill for this role.`);
   }
   if (required.missing.length === 0 && missingPreferredNames.length > 0) {
-    recommendations.push(`Strengthen your application with ${missingPreferredNames.slice(0, 3).join(", ")} (preferred, not required).`);
+    recommendations.push(
+      `Strengthen your application with ${missingPreferredNames.slice(0, 3).join(", ")} (preferred, not required).`,
+    );
   }
 
   const explanationParts: string[] = [];
@@ -329,16 +416,24 @@ export function computeMatch(listing: MatchListing, candidate: CandidateProfile,
         : `You have ${required.matched.length} of ${requiredTotal} required skills (missing ${missingRequiredNames.slice(0, 3).join(", ")}${required.missing.length > 3 ? "…" : ""})`,
     );
   } else {
-    explanationParts.push("The listing does not state required skills, so the score relies on typical skills for this category and the other criteria");
+    explanationParts.push(
+      "The listing does not state required skills, so the score relies on typical skills for this category and the other criteria",
+    );
   }
   const blocking = unmet.filter((item) => item.level === "required");
   if (blocking.length > 0) {
-    explanationParts.push(`${blocking.length} stated requirement${blocking.length === 1 ? " is" : "s are"} unmet or unknown (${blocking.slice(0, 2).map((item) => item.label).join("; ")})`);
+    explanationParts.push(
+      `${blocking.length} stated requirement${blocking.length === 1 ? " is" : "s are"} unmet or unknown (${blocking
+        .slice(0, 2)
+        .map((item) => item.label)
+        .join("; ")})`,
+    );
   }
   const verdictText = {
     strong: "This is a strong match and worth applying to.",
     good: "This is a good match; a tailored resume should make you competitive.",
-    stretch: "This is a stretch: worth applying if the role interests you, and a clear guide to what to learn.",
+    stretch:
+      "This is a stretch: worth applying if the role interests you, and a clear guide to what to learn.",
     poor: "This is a weak match right now.",
   }[verdict];
 

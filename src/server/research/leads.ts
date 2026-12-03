@@ -18,10 +18,19 @@ const CATEGORY_QUERIES: Record<InternshipCategory, string[]> = {
   network_administration: ["network engineer intern", "network administration internship"],
 };
 
-export const OFFICIAL_ATS_DOMAINS = ["boards.greenhouse.io", "job-boards.greenhouse.io", "jobs.lever.co", "jobs.ashbyhq.com"];
+export const OFFICIAL_ATS_DOMAINS = [
+  "boards.greenhouse.io",
+  "job-boards.greenhouse.io",
+  "jobs.lever.co",
+  "jobs.ashbyhq.com",
+];
 export const JOB_BOARD_DOMAINS = ["linkedin.com", "indeed.com", "wellfound.com"];
 
-export type SearchPlan = { query: string; includeDomains?: string[]; purpose: "official" | "job_board" | "institutional" };
+export type SearchPlan = {
+  query: string;
+  includeDomains?: string[];
+  purpose: "official" | "job_board" | "institutional";
+};
 
 /** The searches run for one category: official careers systems first, then job boards, then .edu/.gov boards. */
 export function buildSearchPlan(category: InternshipCategory, year: number): SearchPlan[] {
@@ -30,8 +39,15 @@ export function buildSearchPlan(category: InternshipCategory, year: number): Sea
   for (const phrase of phrases) {
     plans.push({ query: `"${phrase}" ${year}`, includeDomains: OFFICIAL_ATS_DOMAINS, purpose: "official" });
   }
-  plans.push({ query: `${phrases[0]} ${year} apply`, includeDomains: JOB_BOARD_DOMAINS, purpose: "job_board" });
-  plans.push({ query: `${CATEGORY_LABELS[category]} internship ${year} student careers apply site:.edu OR site:.gov`, purpose: "institutional" });
+  plans.push({
+    query: `${phrases[0]} ${year} apply`,
+    includeDomains: JOB_BOARD_DOMAINS,
+    purpose: "job_board",
+  });
+  plans.push({
+    query: `${CATEGORY_LABELS[category]} internship ${year} student careers apply site:.edu OR site:.gov`,
+    purpose: "institutional",
+  });
   return plans;
 }
 
@@ -52,7 +68,10 @@ export type Lead =
 type TitleParts = { title: string; companyName: string; location: string | null };
 
 function clean(value: string): string {
-  return value.replace(/\s+/g, " ").replace(/^[\s|·\-–—:]+|[\s|·\-–—:]+$/g, "").trim();
+  return value
+    .replace(/\s+/g, " ")
+    .replace(/^[\s|·\-–—:]+|[\s|·\-–—:]+$/g, "")
+    .trim();
 }
 
 /**
@@ -65,7 +84,11 @@ export function parseJobBoardTitle(host: string, rawTitle: string): TitleParts |
     // "Acme hiring IT Support Intern in Austin, TX | LinkedIn"
     const hiring = title.match(/^(.+?) hiring (.+?)(?: in (.+?))?\s*\|\s*LinkedIn$/i);
     if (hiring?.[1] && hiring[2]) {
-      return { companyName: clean(hiring[1]), title: clean(hiring[2]), location: hiring[3] ? clean(hiring[3]) : null };
+      return {
+        companyName: clean(hiring[1]),
+        title: clean(hiring[2]),
+        location: hiring[3] ? clean(hiring[3]) : null,
+      };
     }
     return null;
   }
@@ -82,16 +105,25 @@ export function parseJobBoardTitle(host: string, rawTitle: string): TitleParts |
     // "IT Intern at Acme • Remote | Wellfound"
     const match = title.match(/^(.+?) at (.+?)(?:\s*[•·]\s*(.+?))?\s*(?:\|\s*Wellfound)?$/i);
     if (match?.[1] && match[2]) {
-      return { title: clean(match[1]), companyName: clean(match[2]), location: match[3] ? clean(match[3]) : null };
+      return {
+        title: clean(match[1]),
+        companyName: clean(match[2]),
+        location: match[3] ? clean(match[3]) : null,
+      };
     }
     return null;
   }
   // Generic "Role - Company" / "Role | Company" / "Role at Company".
   const at = title.match(/^(.+?) at (.+?)$/i);
-  if (at?.[1] && at[2] && isInternshipTitle(at[1])) return { title: clean(at[1]), companyName: clean(at[2]), location: null };
+  if (at?.[1] && at[2] && isInternshipTitle(at[1]))
+    return { title: clean(at[1]), companyName: clean(at[2]), location: null };
   const parts = title.split(/\s+[|\-–—]\s+/);
   if (parts.length >= 2 && parts[0] && parts[1] && isInternshipTitle(parts[0])) {
-    return { title: clean(parts[0]), companyName: clean(parts[parts.length - 1] ?? parts[1]), location: null };
+    return {
+      title: clean(parts[0]),
+      companyName: clean(parts[parts.length - 1] ?? parts[1]),
+      location: null,
+    };
   }
   return null;
 }
@@ -129,7 +161,13 @@ export function resultsToLeads(results: readonly WebSearchResult[]): Lead[] {
     if (LISTING_INDEX_PATH.test(new URL(url).pathname) || /[?&](q|keywords?|search)=/i.test(url)) continue;
 
     const parts = parseJobBoardTitle(host, result.title);
-    if (!parts || !isInternshipTitle(parts.title) || parts.companyName.length < 2 || parts.companyName.length > 80) continue;
+    if (
+      !parts ||
+      !isInternshipTitle(parts.title) ||
+      parts.companyName.length < 2 ||
+      parts.companyName.length > 80
+    )
+      continue;
     const source = sourceFor(host);
     leads.push({
       kind: "posting",

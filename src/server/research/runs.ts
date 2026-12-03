@@ -10,7 +10,9 @@ export async function logRunEvent(
   data?: Json,
 ): Promise<void> {
   // Logging must never break the pipeline, so failures here are swallowed after being reported.
-  const { error } = await admin.from("research_run_events").insert({ run_id: runId, level, message: message.slice(0, 1000), data: data ?? null });
+  const { error } = await admin
+    .from("research_run_events")
+    .insert({ run_id: runId, level, message: message.slice(0, 1000), data: data ?? null });
   if (error) console.error("research run log failed", error.message);
 }
 

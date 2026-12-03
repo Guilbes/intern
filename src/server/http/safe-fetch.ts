@@ -70,11 +70,18 @@ export function validateOutboundUrl(rawUrl: string): { url: URL } | { error: str
   } catch {
     return { error: "not a valid URL" };
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return { error: "only http and https are allowed" };
+  if (url.protocol !== "http:" && url.protocol !== "https:")
+    return { error: "only http and https are allowed" };
   if (url.username || url.password) return { error: "credentials in URLs are not allowed" };
-  if (url.port && url.port !== "80" && url.port !== "443") return { error: "non-standard ports are not allowed" };
+  if (url.port && url.port !== "80" && url.port !== "443")
+    return { error: "non-standard ports are not allowed" };
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal") || host.endsWith(".local")) {
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".local")
+  ) {
     return { error: "internal hostnames are not allowed" };
   }
   if (isIP(host) && !isPublicAddress(host)) return { error: "non-public addresses are not allowed" };
@@ -137,7 +144,11 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
         method,
         redirect: "manual",
         signal,
-        headers: { "user-agent": USER_AGENT, accept: "text/html,application/json;q=0.9,*/*;q=0.8", ...options.headers },
+        headers: {
+          "user-agent": USER_AGENT,
+          accept: "text/html,application/json;q=0.9,*/*;q=0.8",
+          ...options.headers,
+        },
       });
     } catch (error) {
       const name = error instanceof Error ? error.name : "";
@@ -145,15 +156,26 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
         return { ok: false, failure: "timeout", detail: `no response within ${timeoutMs} ms` };
       }
       const code = (error as { cause?: { code?: string } }).cause?.code;
-      if (code === "ENOTFOUND" || code === "EAI_AGAIN") return { ok: false, failure: "dns", detail: "the host name does not resolve" };
-      return { ok: false, failure: "network", detail: error instanceof Error ? error.message : "request failed" };
+      if (code === "ENOTFOUND" || code === "EAI_AGAIN")
+        return { ok: false, failure: "dns", detail: "the host name does not resolve" };
+      return {
+        ok: false,
+        failure: "network",
+        detail: error instanceof Error ? error.message : "request failed",
+      };
     }
 
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
       await response.body?.cancel().catch(() => undefined);
       if (!location) {
-        return { ok: true, status: response.status, finalUrl: validated.url.href, text: "", contentType: null };
+        return {
+          ok: true,
+          status: response.status,
+          finalUrl: validated.url.href,
+          text: "",
+          contentType: null,
+        };
       }
       current = new URL(location, validated.url).href;
       continue;
@@ -174,8 +196,15 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions = {}):
 /** JSON GET against a fixed, trusted API host (official job feeds, search APIs). */
 export async function fetchJson(
   url: string,
-  init: { method?: "GET" | "POST"; headers?: Record<string, string>; body?: unknown; timeoutMs?: number } = {},
-): Promise<{ ok: true; status: number; data: unknown } | { ok: false; status: number | null; error: string }> {
+  init: {
+    method?: "GET" | "POST";
+    headers?: Record<string, string>;
+    body?: unknown;
+    timeoutMs?: number;
+  } = {},
+): Promise<
+  { ok: true; status: number; data: unknown } | { ok: false; status: number | null; error: string }
+> {
   try {
     const response = await fetch(url, {
       method: init.method ?? "GET",

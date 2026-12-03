@@ -9,7 +9,8 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: { default: "Internship Finder", template: "%s · Internship Finder" },
-  description: "Research, verify and track IT, cybersecurity and GRC internships, matched against your resume.",
+  description:
+    "Research, verify and track IT, cybersecurity and GRC internships, matched against your resume.",
 };
 
 export const viewport: Viewport = {
@@ -21,7 +22,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
       <body className="min-h-full">
         <ThemeProvider>
           {children}

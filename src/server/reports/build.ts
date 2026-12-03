@@ -9,10 +9,18 @@ import { getRoadmap } from "@/server/roadmap/service";
 
 type ListingSummary = Pick<
   Row<"internship_listings">,
-  "id" | "title" | "company_name" | "category" | "verification_score" | "verification_tier" | "first_seen_at" | "status"
+  | "id"
+  | "title"
+  | "company_name"
+  | "category"
+  | "verification_score"
+  | "verification_tier"
+  | "first_seen_at"
+  | "status"
 >;
 
-const LISTING_COLUMNS = "id, title, company_name, category, verification_score, verification_tier, first_seen_at, status";
+const LISTING_COLUMNS =
+  "id, title, company_name, category, verification_score, verification_tier, first_seen_at, status";
 const VERIFIED_TIERS = ["verified_recent_hire", "verified_active_posting"] as const;
 
 function toReportListing(listing: ListingSummary, matchScore: number | null, reason: string): ReportListing {
@@ -32,7 +40,12 @@ function toReportListing(listing: ListingSummary, matchScore: number | null, rea
  * Assemble the weekly report for one user from stored data only. Nothing in it is generated
  * text about the outside world: every line traces back to a listing, a match or an evidence row.
  */
-export async function buildWeeklyReport(client: AppSupabaseClient, userId: string, weekStartDate: string, now: Date = new Date()): Promise<WeeklyReport> {
+export async function buildWeeklyReport(
+  client: AppSupabaseClient,
+  userId: string,
+  weekStartDate: string,
+  now: Date = new Date(),
+): Promise<WeeklyReport> {
   const since = addDays(now, -7).toISOString();
   const { data: profile, error: profileError } = await client
     .from("profiles")
@@ -46,38 +59,82 @@ export async function buildWeeklyReport(client: AppSupabaseClient, userId: strin
   const scoped = <T extends { in: (column: "category", values: typeof categories) => T }>(query: T): T =>
     categories.length > 0 ? query.in("category", categories) : query;
 
-  const [newResult, verifiedResult, matchResult, activeCount, verifiedCount, expiredCount, evidenceResult, applicationResult, roadmap] =
-    await Promise.all([
-      scoped(client.from("internship_listings").select(LISTING_COLUMNS).eq("status", "active").gte("first_seen_at", since))
-        .order("verification_score", { ascending: false })
-        .limit(12),
-      scoped(client.from("internship_listings").select(LISTING_COLUMNS).eq("status", "active").in("verification_tier", [...VERIFIED_TIERS]))
-        .order("verification_score", { ascending: false })
-        .limit(8),
+  const [
+    newResult,
+    verifiedResult,
+    matchResult,
+    activeCount,
+    verifiedCount,
+    expiredCount,
+    evidenceResult,
+    applicationResult,
+    roadmap,
+  ] = await Promise.all([
+    scoped(
       client
-        .from("resume_matches")
-        .select(`score, result, internship_listings!inner(${LISTING_COLUMNS})`)
-        .eq("user_id", userId)
-        .eq("internship_listings.status", "active")
-        .neq("internship_listings.verification_tier", "stale_or_suspicious")
-        .order("score", { ascending: false })
-        .limit(40),
-      scoped(client.from("internship_listings").select("id", { count: "exact", head: true }).eq("status", "active")),
-      scoped(client.from("internship_listings").select("id", { count: "exact", head: true }).eq("status", "active").in("verification_tier", [...VERIFIED_TIERS])),
-      client.from("internship_listings").select("id", { count: "exact", head: true }).neq("status", "active").gte("closed_at", since),
+        .from("internship_listings")
+        .select(LISTING_COLUMNS)
+        .eq("status", "active")
+        .gte("first_seen_at", since),
+    )
+      .order("verification_score", { ascending: false })
+      .limit(12),
+    scoped(
       client
-        .from("hiring_evidence")
-        .select("company_id, evidence_type, confidence, demonstrates, source_url, collected_at, companies!inner(name)")
-        .in("confidence", ["high", "medium"])
-        .neq("evidence_type", "active_official_postings")
-        .or("link_ok.is.null,link_ok.eq.true")
-        .gte("collected_at", addDays(now, -60).toISOString())
-        .order("collected_at", { ascending: false })
-        .limit(60),
-      client.from("applications").select("listing_id, status").eq("user_id", userId),
-      getRoadmap(client, userId),
-    ]);
-  for (const result of [newResult, verifiedResult, matchResult, activeCount, verifiedCount, expiredCount, evidenceResult, applicationResult]) {
+        .from("internship_listings")
+        .select(LISTING_COLUMNS)
+        .eq("status", "active")
+        .in("verification_tier", [...VERIFIED_TIERS]),
+    )
+      .order("verification_score", { ascending: false })
+      .limit(8),
+    client
+      .from("resume_matches")
+      .select(`score, result, internship_listings!inner(${LISTING_COLUMNS})`)
+      .eq("user_id", userId)
+      .eq("internship_listings.status", "active")
+      .neq("internship_listings.verification_tier", "stale_or_suspicious")
+      .order("score", { ascending: false })
+      .limit(40),
+    scoped(
+      client.from("internship_listings").select("id", { count: "exact", head: true }).eq("status", "active"),
+    ),
+    scoped(
+      client
+        .from("internship_listings")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "active")
+        .in("verification_tier", [...VERIFIED_TIERS]),
+    ),
+    client
+      .from("internship_listings")
+      .select("id", { count: "exact", head: true })
+      .neq("status", "active")
+      .gte("closed_at", since),
+    client
+      .from("hiring_evidence")
+      .select(
+        "company_id, evidence_type, confidence, demonstrates, source_url, collected_at, companies!inner(name)",
+      )
+      .in("confidence", ["high", "medium"])
+      .neq("evidence_type", "active_official_postings")
+      .or("link_ok.is.null,link_ok.eq.true")
+      .gte("collected_at", addDays(now, -60).toISOString())
+      .order("collected_at", { ascending: false })
+      .limit(60),
+    client.from("applications").select("listing_id, status").eq("user_id", userId),
+    getRoadmap(client, userId),
+  ]);
+  for (const result of [
+    newResult,
+    verifiedResult,
+    matchResult,
+    activeCount,
+    verifiedCount,
+    expiredCount,
+    evidenceResult,
+    applicationResult,
+  ]) {
     if (result.error) throw new Error(`Could not build weekly report: ${result.error.message}`);
   }
 
@@ -90,14 +147,26 @@ export async function buildWeeklyReport(client: AppSupabaseClient, userId: strin
   );
 
   const newInternships = (newResult.data ?? []).map((listing) =>
-    toReportListing(listing, scoreByListing.get(listing.id) ?? null, `First seen this week. ${TIER_META[listing.verification_tier].label}.`),
+    toReportListing(
+      listing,
+      scoreByListing.get(listing.id) ?? null,
+      `First seen this week. ${TIER_META[listing.verification_tier].label}.`,
+    ),
   );
   const bestVerified = (verifiedResult.data ?? []).map((listing) =>
-    toReportListing(listing, scoreByListing.get(listing.id) ?? null, `Verification score ${listing.verification_score}/100.`),
+    toReportListing(
+      listing,
+      scoreByListing.get(listing.id) ?? null,
+      `Verification score ${listing.verification_score}/100.`,
+    ),
   );
   const bestMatches = matches.slice(0, 8).map((match) => {
     const parsed = parseMatchResult(match.result);
-    return toReportListing(match.internship_listings, match.score, parsed?.explanation ?? `Match score ${match.score}/100.`);
+    return toReportListing(
+      match.internship_listings,
+      match.score,
+      parsed?.explanation ?? `Match score ${match.score}/100.`,
+    );
   });
   const applyNext = matches
     .filter(
@@ -121,7 +190,11 @@ export async function buildWeeklyReport(client: AppSupabaseClient, userId: strin
     if (existing) {
       existing.evidenceCount += 1;
       if (evidence.confidence === "high" && existing.confidence !== "high") {
-        Object.assign(existing, { strongest: evidence.demonstrates, sourceUrl: evidence.source_url, confidence: "high" });
+        Object.assign(existing, {
+          strongest: evidence.demonstrates,
+          sourceUrl: evidence.source_url,
+          confidence: "high",
+        });
       }
     } else {
       byCompany.set(evidence.company_id, {
@@ -134,10 +207,18 @@ export async function buildWeeklyReport(client: AppSupabaseClient, userId: strin
     }
   }
 
-  const demanded = roadmap.skills.filter((skill) => skill.listingCount > 0).sort((a, b) => b.listingCount - a.listingCount);
+  const demanded = roadmap.skills
+    .filter((skill) => skill.listingCount > 0)
+    .sort((a, b) => b.listingCount - a.listingCount);
   const notes: string[] = [];
-  if (!roadmap.hasResume) notes.push("No primary resume is set, so match scores and skill gaps could not be calculated. Upload a resume in the Resume Center.");
-  if (byCompany.size === 0) notes.push("No medium- or high-confidence hiring evidence was collected in the last 60 days. That means it is unavailable, not that companies are not hiring.");
+  if (!roadmap.hasResume)
+    notes.push(
+      "No primary resume is set, so match scores and skill gaps could not be calculated. Upload a resume in the Resume Center.",
+    );
+  if (byCompany.size === 0)
+    notes.push(
+      "No medium- or high-confidence hiring evidence was collected in the last 60 days. That means it is unavailable, not that companies are not hiring.",
+    );
   if (newInternships.length === 0) notes.push("No new in-scope internships were discovered this week.");
 
   return {
@@ -153,7 +234,9 @@ export async function buildWeeklyReport(client: AppSupabaseClient, userId: strin
     newInternships,
     bestVerified,
     bestMatches,
-    companiesWithEvidence: [...byCompany.values()].sort((a, b) => b.evidenceCount - a.evidenceCount).slice(0, 8),
+    companiesWithEvidence: [...byCompany.values()]
+      .sort((a, b) => b.evidenceCount - a.evidenceCount)
+      .slice(0, 8),
     topSkills: demanded.slice(0, 10).map((skill) => ({
       name: skill.name,
       slug: skill.slug,
@@ -179,7 +262,13 @@ export async function saveWeeklyReport(
   const { data, error } = await admin
     .from("weekly_reports")
     .upsert(
-      { user_id: userId, week_start: report.weekStart, run_id: runId, report: toJson(report), generated_at: report.generatedAt },
+      {
+        user_id: userId,
+        week_start: report.weekStart,
+        run_id: runId,
+        report: toJson(report),
+        generated_at: report.generatedAt,
+      },
       { onConflict: "user_id,week_start" },
     )
     .select("id")

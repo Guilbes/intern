@@ -8,7 +8,7 @@ export default function ResetPasswordPage() {
   return (
     <>
       <h1 className="text-lg font-semibold">Choose a new password</h1>
-      <p className="mt-1 mb-5 text-[13px] text-muted-foreground">You will be signed in after saving it.</p>
+      <p className="text-muted-foreground mt-1 mb-5 text-[13px]">You will be signed in after saving it.</p>
       <AuthForm action={updatePassword} fields={["newPassword"]} submitLabel="Save password" />
     </>
   );

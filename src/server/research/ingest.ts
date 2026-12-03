@@ -24,10 +24,19 @@ import type { RawPosting } from "./sources/types";
 
 type ListingRow = Row<"internship_listings">;
 
-export type IngestStats = { considered: number; relevant: number; created: number; updated: number; reposts: number; reopened: number };
+export type IngestStats = {
+  considered: number;
+  relevant: number;
+  created: number;
+  updated: number;
+  reposts: number;
+  reopened: number;
+};
 
 function hashContent(posting: RawPosting): string {
-  return createHash("sha256").update(`${posting.title}\n${posting.location ?? ""}\n${posting.descriptionText}`).digest("hex");
+  return createHash("sha256")
+    .update(`${posting.title}\n${posting.location ?? ""}\n${posting.descriptionText}`)
+    .digest("hex");
 }
 
 async function extractRequirements(
@@ -38,7 +47,10 @@ async function extractRequirements(
     try {
       return { requirements: await extractRequirementsWithAi(title, description), method: "llm" };
     } catch (error) {
-      console.warn("AI requirement extraction failed; using keyword extraction instead:", errorMessage(error));
+      console.warn(
+        "AI requirement extraction failed; using keyword extraction instead:",
+        errorMessage(error),
+      );
     }
   }
   return { requirements: extractRequirementsHeuristically(description), method: "heuristic" };
@@ -55,14 +67,19 @@ async function loadSkillIds(admin: AppSupabaseClient): Promise<Map<string, strin
 }
 
 /** Replace the listing's skill links so roadmap demand counts stay in sync with its requirements. */
-async function syncListingSkills(admin: AppSupabaseClient, listingId: string, requirements: ListingRequirements): Promise<void> {
+async function syncListingSkills(
+  admin: AppSupabaseClient,
+  listingId: string,
+  requirements: ListingRequirements,
+): Promise<void> {
   const skillIds = await loadSkillIds(admin);
   const rows = new Map<string, Insert<"listing_skills">>();
   const add = (names: string[], level: "required" | "preferred") => {
     for (const name of names) {
       const slug = resolveSkill(name);
       const skillId = slug ? skillIds.get(slug) : undefined;
-      if (skillId && !rows.has(skillId)) rows.set(skillId, { listing_id: listingId, skill_id: skillId, level });
+      if (skillId && !rows.has(skillId))
+        rows.set(skillId, { listing_id: listingId, skill_id: skillId, level });
     }
   };
   add([...requirements.requiredSkills, ...requirements.requiredCertifications], "required");
@@ -79,7 +96,12 @@ async function syncListingSkills(admin: AppSupabaseClient, listingId: string, re
 function dedupeKeyFor(posting: RawPosting): string {
   const ats = parseAtsUrl(posting.url);
   if (posting.sourceType === "company_ats" && ats) {
-    return buildDedupeKey({ ats: { ...ats, jobId: posting.externalId }, companyName: posting.companyName, title: posting.title, location: posting.location });
+    return buildDedupeKey({
+      ats: { ...ats, jobId: posting.externalId },
+      companyName: posting.companyName,
+      title: posting.title,
+      location: posting.location,
+    });
   }
   if (posting.sourceType === "government_board") {
     return buildDedupeKey({
@@ -89,7 +111,11 @@ function dedupeKeyFor(posting: RawPosting): string {
       location: posting.location,
     });
   }
-  return buildDedupeKey({ companyName: posting.companyName, title: posting.title, location: posting.location });
+  return buildDedupeKey({
+    companyName: posting.companyName,
+    title: posting.title,
+    location: posting.location,
+  });
 }
 
 /**
@@ -103,20 +129,36 @@ export async function ingestPostings(
   company: CompanyRow,
   postings: readonly RawPosting[],
 ): Promise<{ stats: IngestStats; seenDedupeKeys: string[]; newListingIds: string[] }> {
-  const stats: IngestStats = { considered: postings.length, relevant: 0, created: 0, updated: 0, reposts: 0, reopened: 0 };
+  const stats: IngestStats = {
+    considered: postings.length,
+    relevant: 0,
+    created: 0,
+    updated: 0,
+    reposts: 0,
+    reopened: 0,
+  };
   const now = new Date().toISOString();
 
   const candidates = postings
     .filter((posting) => posting.internshipHint || isInternshipTitle(posting.title))
     .map((posting) => ({ posting, category: classifyCategory(posting.title, posting.descriptionText) }))
-    .filter((item): item is { posting: RawPosting; category: NonNullable<ReturnType<typeof classifyCategory>> } => item.category !== null)
-    .map((item) => ({ ...item, dedupeKey: dedupeKeyFor(item.posting), normalizedTitle: normalizeTitle(item.posting.title) }));
+    .filter(
+      (item): item is { posting: RawPosting; category: NonNullable<ReturnType<typeof classifyCategory>> } =>
+        item.category !== null,
+    )
+    .map((item) => ({
+      ...item,
+      dedupeKey: dedupeKeyFor(item.posting),
+      normalizedTitle: normalizeTitle(item.posting.title),
+    }));
   stats.relevant = candidates.length;
   if (candidates.length === 0) return { stats, seenDedupeKeys: [], newListingIds: [] };
 
   const { data: companyListings, error: loadError } = await admin
     .from("internship_listings")
-    .select("id, dedupe_key, normalized_title, location, status, repost_count, content_hash, posted_at, source_type, closed_at")
+    .select(
+      "id, dedupe_key, normalized_title, location, status, repost_count, content_hash, posted_at, source_type, closed_at",
+    )
     .eq("company_id", company.id);
   if (loadError) throw new Error(`Could not load existing listings: ${loadError.message}`);
   const existing = companyListings ?? [];
@@ -128,14 +170,19 @@ export async function ingestPostings(
   await mapWithConcurrency(candidates, 4, async ({ posting, category, dedupeKey, normalizedTitle }) => {
     const contentHash = hashContent(posting);
     const sourceUrl = canonicalizeUrl(posting.url) ?? posting.url;
-    const isOfficial = posting.sourceType === "company_ats" || posting.sourceType === "company_site" || posting.sourceType === "government_board";
+    const isOfficial =
+      posting.sourceType === "company_ats" ||
+      posting.sourceType === "company_site" ||
+      posting.sourceType === "government_board";
 
     // A job-board copy of a role we already hold from the official feed is recorded as another sighting, not a new listing.
     const sameRole = existing.find(
       (listing) =>
         listing.normalized_title === normalizedTitle &&
         listing.status === "active" &&
-        (!posting.location || !listing.location || normalizeLocation(listing.location) === normalizeLocation(posting.location)),
+        (!posting.location ||
+          !listing.location ||
+          normalizeLocation(listing.location) === normalizeLocation(posting.location)),
     );
     const current = byKey.get(dedupeKey) ?? (!isOfficial ? sameRole : undefined);
 
@@ -151,7 +198,8 @@ export async function ingestPostings(
           stats.reopened += 1;
         } else if (posting.postedAt && current.posted_at) {
           // An official feed that moves the posting date forward by weeks has refreshed (reposted) the role.
-          const jumpDays = (new Date(posting.postedAt).getTime() - new Date(current.posted_at).getTime()) / 86_400_000;
+          const jumpDays =
+            (new Date(posting.postedAt).getTime() - new Date(current.posted_at).getTime()) / 86_400_000;
           if (jumpDays > 21) {
             update.repost_count = current.repost_count + 1;
             update.posted_at = posting.postedAt;
@@ -165,7 +213,8 @@ export async function ingestPostings(
             normalized_title: normalizedTitle,
             description: posting.descriptionText,
             location: posting.location,
-            arrangement: posting.arrangementHint ?? detectArrangement(posting.location, posting.descriptionText),
+            arrangement:
+              posting.arrangementHint ?? detectArrangement(posting.location, posting.descriptionText),
             requirements: toJson(requirements),
             requirements_method: method,
             content_hash: contentHash,
@@ -176,19 +225,33 @@ export async function ingestPostings(
         }
         stats.updated += 1;
       }
-      const { error: updateError } = await admin.from("internship_listings").update(update).eq("id", current.id);
+      const { error: updateError } = await admin
+        .from("internship_listings")
+        .update(update)
+        .eq("id", current.id);
       if (updateError) throw new Error(`Could not update listing: ${updateError.message}`);
-      const { error: sourceError } = await admin.from("listing_sources").upsert(
-        { listing_id: current.id, source_url: sourceUrl, source_name: posting.sourceName, source_type: posting.sourceType, last_seen_at: now },
-        { onConflict: "listing_id,source_url" },
-      );
+      const { error: sourceError } = await admin
+        .from("listing_sources")
+        .upsert(
+          {
+            listing_id: current.id,
+            source_url: sourceUrl,
+            source_name: posting.sourceName,
+            source_type: posting.sourceType,
+            last_seen_at: now,
+          },
+          { onConflict: "listing_id,source_url" },
+        );
       if (sourceError) throw new Error(`Could not record listing source: ${sourceError.message}`);
       return;
     }
 
     // New listing. If the same role existed before and was closed, this is a repost.
-    const previous = existing.filter((listing) => listing.normalized_title === normalizedTitle && listing.status !== "active");
-    const repostCount = previous.length > 0 ? Math.max(...previous.map((listing) => listing.repost_count)) + 1 : 0;
+    const previous = existing.filter(
+      (listing) => listing.normalized_title === normalizedTitle && listing.status !== "active",
+    );
+    const repostCount =
+      previous.length > 0 ? Math.max(...previous.map((listing) => listing.repost_count)) + 1 : 0;
     if (repostCount > 0) stats.reposts += 1;
 
     const { requirements, method } = await extractRequirements(posting.title, posting.descriptionText);
@@ -203,7 +266,8 @@ export async function ingestPostings(
           category,
           description: posting.descriptionText,
           location: posting.location,
-          arrangement: posting.arrangementHint ?? detectArrangement(posting.location, posting.descriptionText),
+          arrangement:
+            posting.arrangementHint ?? detectArrangement(posting.location, posting.descriptionText),
           source_type: posting.sourceType,
           source_name: posting.sourceName,
           source_url: sourceUrl,
@@ -234,7 +298,12 @@ export async function ingestPostings(
     newListingIds.push(inserted.id);
     const { error: sourceError } = await admin
       .from("listing_sources")
-      .insert({ listing_id: inserted.id, source_url: sourceUrl, source_name: posting.sourceName, source_type: posting.sourceType });
+      .insert({
+        listing_id: inserted.id,
+        source_url: sourceUrl,
+        source_name: posting.sourceName,
+        source_type: posting.sourceType,
+      });
     if (sourceError) throw new Error(`Could not record listing source: ${sourceError.message}`);
     await syncListingSkills(admin, inserted.id, requirements);
   });
@@ -265,8 +334,15 @@ export async function closeListingsMissingFromFeed(
   if (missing.length === 0) return [];
   const { error: updateError } = await admin
     .from("internship_listings")
-    .update({ status: "closed", closed_at: new Date().toISOString(), verification_tier: "stale_or_suspicious" })
-    .in("id", missing.map((listing) => listing.id));
+    .update({
+      status: "closed",
+      closed_at: new Date().toISOString(),
+      verification_tier: "stale_or_suspicious",
+    })
+    .in(
+      "id",
+      missing.map((listing) => listing.id),
+    );
   if (updateError) throw new Error(`Could not close removed listings: ${updateError.message}`);
   return missing.map(({ id, title, company_name }) => ({ id, title, company_name }));
 }

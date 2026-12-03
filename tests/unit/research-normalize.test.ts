@@ -38,7 +38,9 @@ describe("skill taxonomy", () => {
 
 describe("skill matching", () => {
   it("respects token boundaries for short and symbol-heavy names", () => {
-    expect(findSkillsInText("Experience with JavaScript and C#")).toEqual(expect.arrayContaining(["javascript", "csharp"]));
+    expect(findSkillsInText("Experience with JavaScript and C#")).toEqual(
+      expect.arrayContaining(["javascript", "csharp"]),
+    );
     expect(findSkillsInText("Experience with JavaScript")).not.toContain("java");
     expect(findSkillsInText("Java and C++ coursework")).toEqual(expect.arrayContaining(["java", "c-cpp"]));
     expect(findSkillsInText("digital transformation")).not.toContain("git");
@@ -60,7 +62,9 @@ describe("normalization and identity", () => {
   it("normalizes company names and titles so reposts compare equal", () => {
     expect(normalizeCompanyName("The Acme Corporation, Inc.")).toBe("acme");
     expect(normalizeCompanyName("AT&T")).toBe("at and t");
-    expect(normalizeTitle("IT Support Internship - Summer 2027")).toBe(normalizeTitle("IT Support Intern (Summer 2026)"));
+    expect(normalizeTitle("IT Support Internship - Summer 2027")).toBe(
+      normalizeTitle("IT Support Intern (Summer 2026)"),
+    );
     expect(normalizeTitle("Security Analyst Co-op")).toBe("security analyst coop");
   });
 
@@ -85,7 +89,9 @@ describe("normalization and identity", () => {
     expect(classifyCategory("Information Technology Intern")).toBe("information_technology");
     expect(classifyCategory("Software Engineer Intern")).toBe("computer_science");
     expect(classifyCategory("Marketing Intern")).toBeNull();
-    expect(classifyCategory("Summer Intern", "You will join our help desk team supporting employees.")).toBe("help_desk");
+    expect(classifyCategory("Summer Intern", "You will join our help desk team supporting employees.")).toBe(
+      "help_desk",
+    );
   });
 
   it("parses hosted ATS links", () => {
@@ -94,25 +100,36 @@ describe("normalization and identity", () => {
       boardToken: "acme",
       jobId: "4012345",
     });
-    expect(parseAtsUrl("https://job-boards.greenhouse.io/Acme/jobs/77")).toMatchObject({ boardToken: "acme", jobId: "77" });
+    expect(parseAtsUrl("https://job-boards.greenhouse.io/Acme/jobs/77")).toMatchObject({
+      boardToken: "acme",
+      jobId: "77",
+    });
     expect(parseAtsUrl("https://jobs.lever.co/acme/0a1b2c3d-0000-1111-2222-333344445555/apply")).toEqual({
       provider: "lever",
       boardToken: "acme",
       jobId: "0a1b2c3d-0000-1111-2222-333344445555",
     });
-    expect(parseAtsUrl("https://jobs.ashbyhq.com/Acme/abc-123")).toEqual({ provider: "ashby", boardToken: "acme", jobId: "abc-123" });
+    expect(parseAtsUrl("https://jobs.ashbyhq.com/Acme/abc-123")).toEqual({
+      provider: "ashby",
+      boardToken: "acme",
+      jobId: "abc-123",
+    });
     expect(parseAtsUrl("https://www.linkedin.com/jobs/view/1")).toBeNull();
     expect(parseAtsUrl("not a url")).toBeNull();
   });
 
   it("canonicalizes URLs and builds stable dedupe keys", () => {
-    expect(canonicalizeUrl("https://WWW.Example.com/jobs/1/?utm_source=x&b=2&a=1#apply")).toBe("https://example.com/jobs/1?a=1&b=2");
+    expect(canonicalizeUrl("https://WWW.Example.com/jobs/1/?utm_source=x&b=2&a=1#apply")).toBe(
+      "https://example.com/jobs/1?a=1&b=2",
+    );
     expect(canonicalizeUrl("javascript:alert(1)")).toBeNull();
     const ats = { provider: "greenhouse" as const, boardToken: "acme", jobId: "1" };
-    expect(buildDedupeKey({ ats, companyName: "Acme", title: "A", location: null })).toBe("ats:greenhouse:acme:1");
-    expect(buildDedupeKey({ companyName: "Acme Inc.", title: "IT Intern - Summer 2027", location: "Austin, TX" })).toBe(
-      buildDedupeKey({ companyName: "ACME", title: "IT Internship (2026)", location: "Austin TX" }),
+    expect(buildDedupeKey({ ats, companyName: "Acme", title: "A", location: null })).toBe(
+      "ats:greenhouse:acme:1",
     );
+    expect(
+      buildDedupeKey({ companyName: "Acme Inc.", title: "IT Intern - Summer 2027", location: "Austin, TX" }),
+    ).toBe(buildDedupeKey({ companyName: "ACME", title: "IT Internship (2026)", location: "Austin TX" }));
   });
 
   it("detects work arrangement and converts HTML to text", () => {
@@ -120,7 +137,9 @@ describe("normalization and identity", () => {
     expect(detectArrangement("New York, NY", "This is a hybrid role.")).toBe("hybrid");
     expect(detectArrangement("Austin, TX")).toBe("onsite");
     expect(detectArrangement(null)).toBe("unknown");
-    expect(htmlToText("&lt;p&gt;Hello &amp;amp; welcome&lt;/p&gt;&lt;ul&gt;&lt;li&gt;One&lt;/li&gt;&lt;/ul&gt;")).toBe("Hello & welcome\n\n- One");
+    expect(
+      htmlToText("&lt;p&gt;Hello &amp;amp; welcome&lt;/p&gt;&lt;ul&gt;&lt;li&gt;One&lt;/li&gt;&lt;/ul&gt;"),
+    ).toBe("Hello & welcome\n\n- One");
     expect(htmlToText("<script>alert(1)</script><p>Safe</p>")).toBe("Safe");
   });
 });
@@ -150,7 +169,9 @@ describe("requirement extraction", () => {
 
   it("extracts skills, education, experience, certifications and eligibility", () => {
     const req = extractRequirementsHeuristically(description);
-    expect(req.requiredSkills).toEqual(expect.arrayContaining(["troubleshooting", "windows", "active-directory", "customer-service"]));
+    expect(req.requiredSkills).toEqual(
+      expect.arrayContaining(["troubleshooting", "windows", "active-directory", "customer-service"]),
+    );
     expect(req.preferredSkills).toEqual(expect.arrayContaining(["powershell"]));
     expect(req.requiredSkills).not.toContain("powershell");
     expect(req.educationLevel).toBe("bachelor");

@@ -12,7 +12,8 @@ export async function GET(_request: Request, context: RouteContext<"/api/resumes
   try {
     return NextResponse.redirect(await getDownloadUrl(session.supabase, session.user.id, id.data), 303);
   } catch (error) {
-    if (error instanceof ResumeError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof ResumeError)
+      return NextResponse.json({ error: error.message }, { status: error.status });
     console.error("resume download failed:", error);
     return NextResponse.json({ error: "The file could not be retrieved." }, { status: 500 });
   }

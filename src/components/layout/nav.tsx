@@ -48,7 +48,9 @@ function NavList({ pathname, onNavigate }: { pathname: string | null; onNavigate
           aria-current={active ? "page" : undefined}
           className={cn(
             "flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors",
-            active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+            active
+              ? "bg-muted text-foreground"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
           )}
         >
           <item.icon className="size-4 shrink-0" aria-hidden />
@@ -81,7 +83,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 function Brand() {
   return (
     <Link href="/dashboard" className="flex h-12 items-center gap-2 px-4 text-sm font-semibold">
-      <span className="flex size-6 items-center justify-center rounded bg-primary text-primary-foreground">
+      <span className="bg-primary text-primary-foreground flex size-6 items-center justify-center rounded">
         <Radar className="size-3.5" aria-hidden />
       </span>
       Internship Finder
@@ -91,7 +93,7 @@ function Brand() {
 
 export function Sidebar() {
   return (
-    <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-border bg-background lg:flex">
+    <aside className="border-border bg-background sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r lg:flex">
       <Brand />
       <NavLinks />
     </aside>
@@ -107,7 +109,7 @@ export function MobileNav() {
           <Menu aria-hidden />
         </Button>
       </DialogTrigger>
-      <DialogContent title="Navigation" side="left" className="flex flex-col bg-background">
+      <DialogContent title="Navigation" side="left" className="bg-background flex flex-col">
         <div className="flex h-full flex-col">
           <Brand />
           <NavLinks onNavigate={() => setOpen(false)} />
