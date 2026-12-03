@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { SubmitButton } from "@/components/shared/submit-button";
+import { Field, Input } from "@/components/ui/input";
+import type { ActionResult } from "@/lib/result";
+
+type AuthAction = (previous: ActionResult | null, formData: FormData) => Promise<ActionResult>;
+
+type FieldSpec = { name: string; label: string; type: string; autoComplete: string; hint?: string };
+
+const FIELDS = {
+  fullName: { name: "fullName", label: "Full name", type: "text", autoComplete: "name" },
+  email: { name: "email", label: "Email", type: "email", autoComplete: "email" },
+  password: { name: "password", label: "Password", type: "password", autoComplete: "current-password" },
+  newPassword: { name: "password", label: "Password", type: "password", autoComplete: "new-password", hint: "At least 8 characters." },
+} satisfies Record<string, FieldSpec>;
+
+export function AuthForm({
+  action,
+  fields,
+  submitLabel,
+  next,
+  notice,
+}: {
+  action: AuthAction;
+  fields: Array<keyof typeof FIELDS>;
+  submitLabel: string;
+  next?: string;
+  notice?: string;
+}) {
+  const [state, formAction] = useActionState(action, null);
+  const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
+
+  if (state?.ok && state.message) {
+    return (
+      <p className="rounded-md bg-good-surface px-3 py-2 text-[13px] text-good" role="status">
+        {state.message}
+      </p>
+    );
+  }
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4" noValidate>
+      {notice ? (
+        <p className="rounded-md bg-warning-surface px-3 py-2 text-[13px] text-warning" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {next ? <input type="hidden" name="next" value={next} /> : null}
+      {fields.map((key) => {
+        const field: FieldSpec = FIELDS[key];
+        const error = fieldErrors?.[field.name]?.[0];
+        return (
+          <Field key={key} label={field.label} htmlFor={field.name} hint={field.hint} error={error}>
+            <Input id={field.name} name={field.name} type={field.type} autoComplete={field.autoComplete} required aria-invalid={Boolean(error)} />
+          </Field>
+        );
+      })}
+      {state && !state.ok && !state.fieldErrors ? (
+        <p className="text-[13px] text-destructive" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      <SubmitButton size="lg" className="w-full">
+        {submitLabel}
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function AuthFooter({ prompt, href, label }: { prompt: string; href: string; label: string }) {
+  return (
+    <p className="mt-5 text-center text-[13px] text-muted-foreground">
+      {prompt}{" "}
+      <Link href={href} className="font-medium text-foreground underline-offset-4 hover:underline">
+        {label}
+      </Link>
+    </p>
+  );
+}
