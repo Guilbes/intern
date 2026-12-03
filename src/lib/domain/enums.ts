@@ -145,3 +145,24 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   weekly_report: "Weekly research reports",
   research_finished: "Research runs finishing",
 };
+
+/** Self-assessed skill level, stored as 0–4. */
+export const PROFICIENCY_LABELS = ["Not started", "Beginner", "Developing", "Proficient", "Advanced"] as const;
+
+export const SKILL_STATUS_LABELS: Record<SkillStatus, string> = {
+  not_started: "Not started",
+  learning: "Learning",
+  completed: "Completed",
+};
+
+export const OPEN_STATUS_LABELS: Record<OpenStatus, string> = {
+  open: "Accepting applications",
+  closed: "No longer accepting applications",
+  unknown: "Could not be confirmed",
+};
+
+export const CONFIDENCE_META: Record<ConfidenceLevel, { label: string; tone: Tone }> = {
+  high: { label: "High confidence", tone: "good" },
+  medium: { label: "Medium confidence", tone: "info" },
+  low: { label: "Low confidence", tone: "neutral" },
+};

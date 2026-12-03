@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Meter } from "@/components/ui/misc";
 import { formatDate, formatDateTime, relativeDays } from "@/lib/dates";
-import { APPLICATION_STATUS_LABELS, CATEGORY_LABELS, TIER_META, VERIFICATION_TIERS } from "@/lib/domain/enums";
+import { APPLICATION_STATUS_LABELS, CATEGORY_LABELS, PROFICIENCY_LABELS, TIER_META, VERIFICATION_TIERS } from "@/lib/domain/enums";
 import { requireSession } from "@/server/auth";
 import { getDashboard } from "@/server/dashboard/queries";
 
@@ -185,9 +185,9 @@ export default async function DashboardPage() {
                 <div key={skill.slug}>
                   <div className="mb-1 flex items-center justify-between text-[13px]">
                     <span className="font-medium">{skill.name}</span>
-                    <span className="tabular text-xs text-muted-foreground">{skill.proficiency}%</span>
+                    <span className="text-xs text-muted-foreground">{PROFICIENCY_LABELS[skill.proficiency] ?? "Not started"}</span>
                   </div>
-                  <Meter value={skill.proficiency} label={`${skill.name} proficiency`} />
+                  <Meter value={skill.proficiency} max={4} label={`${skill.name} proficiency`} />
                 </div>
               ))}
               {data.goals.map((goal) => (

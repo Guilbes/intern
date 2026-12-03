@@ -288,7 +288,7 @@ const collectEvidence: Handler = async (admin, job, run): Promise<RunStats> => {
 
 // ---------- Stage 2: verification ----------
 
-async function notifyTrackers(
+export async function notifyTrackers(
   admin: AppSupabaseClient,
   changes: Array<Pick<VerificationChange, "listingId" | "title" | "companyName"> & Partial<VerificationChange>>,
   reason: "verification" | "removed",
