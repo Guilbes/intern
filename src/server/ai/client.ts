@@ -41,7 +41,8 @@ export type StructuredRequest<T extends z.ZodType> = {
  * and validated again here, so callers always receive data of the declared shape.
  */
 export async function generateStructured<T extends z.ZodType>(request: StructuredRequest<T>): Promise<z.infer<T>> {
-  const { $schema: _ignored, ...jsonSchema } = z.toJSONSchema(request.schema) as Record<string, unknown>;
+  const jsonSchema = { ...(z.toJSONSchema(request.schema) as Record<string, unknown>) };
+  delete jsonSchema.$schema;
   const completion = await client().chat.completions.create({
     model: model(),
     messages: [

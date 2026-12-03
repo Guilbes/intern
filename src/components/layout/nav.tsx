@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -37,10 +37,9 @@ const SECONDARY: NavItem[] = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = usePathname();
+function NavList({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
   const renderItem = (item: NavItem) => {
-    const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+    const active = pathname !== null && (pathname === item.href || pathname.startsWith(`${item.href}/`));
     return (
       <li key={item.href}>
         <Link
@@ -63,6 +62,19 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
       <ul className="flex flex-col gap-0.5">{PRIMARY.map(renderItem)}</ul>
       <ul className="flex flex-col gap-0.5">{SECONDARY.map(renderItem)}</ul>
     </nav>
+  );
+}
+
+function ActiveNavList({ onNavigate }: { onNavigate?: () => void }) {
+  return <NavList pathname={usePathname()} onNavigate={onNavigate} />;
+}
+
+/** The current path is request data, so the highlighted item streams in behind a boundary; the links themselves do not wait. */
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Suspense fallback={<NavList pathname={null} onNavigate={onNavigate} />}>
+      <ActiveNavList onNavigate={onNavigate} />
+    </Suspense>
   );
 }
 

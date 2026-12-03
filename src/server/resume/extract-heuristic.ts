@@ -1,5 +1,5 @@
 import { EMPTY_RESUME_PROFILE, type ResumeProfile } from "@/lib/domain/schemas";
-import { findSkillsInText } from "@/lib/skills/match";
+import { findSkillsInText, resolveSkill } from "@/lib/skills/match";
 import { SKILLS_BY_SLUG } from "@/lib/skills/taxonomy";
 
 type SectionName = "education" | "experience" | "projects" | "skills" | "certifications" | "coursework" | "summary" | "other";
@@ -102,19 +102,33 @@ function parseExperience(lines: string[]): ResumeProfile["experience"] {
   return entries.slice(0, 30);
 }
 
+const TECH_LINE = /^(technologies|tech stack|tech|tools|stack|built with)\s*:\s*/i;
+
+/** A project heading is a short line that is not a sentence; anything else describes the project above it. */
+function looksLikeProjectTitle(line: string): boolean {
+  return line.split(/\s+/).length <= 9 && !/[.;]$/.test(line) && !TECH_LINE.test(line);
+}
+
 function parseProjects(lines: string[]): ResumeProfile["projects"] {
   const projects: ResumeProfile["projects"] = [];
+  const explicitTech = new Map<ResumeProfile["projects"][number], string[]>();
   for (const line of lines) {
-    if (BULLET.test(line)) {
-      const last = projects[projects.length - 1];
-      if (last) last.description = `${last.description ? `${last.description} ` : ""}${line.replace(BULLET, "")}`.slice(0, 1500);
+    const last = projects[projects.length - 1];
+    if (last && TECH_LINE.test(line)) {
+      explicitTech.set(last, line.replace(TECH_LINE, "").split(/[,;|]/).map((item) => item.trim()).filter(Boolean).slice(0, 20));
       continue;
     }
-    const name = line.replace(DATE_RANGE, "").replace(SINGLE_DATE, "").split(/\s+[|–—]\s+/)[0]?.trim();
+    if (last && (BULLET.test(line) || !looksLikeProjectTitle(line))) {
+      last.description = `${last.description ? `${last.description} ` : ""}${line.replace(BULLET, "")}`.slice(0, 1500);
+      continue;
+    }
+    const name = line.replace(BULLET, "").replace(DATE_RANGE, "").replace(SINGLE_DATE, "").split(/\s+[|–—]\s+/)[0]?.trim();
     if (name) projects.push({ name: name.slice(0, 300), description: null, technologies: [] });
   }
   for (const project of projects) {
-    project.technologies = findSkillsInText(`${project.name} ${project.description ?? ""}`).map((slug) => SKILLS_BY_SLUG.get(slug)?.name ?? slug);
+    project.technologies =
+      explicitTech.get(project) ??
+      findSkillsInText(`${project.name} ${project.description ?? ""}`).map((slug) => SKILLS_BY_SLUG.get(slug)?.name ?? slug);
   }
   return projects.slice(0, 30);
 }
@@ -153,6 +167,23 @@ export function extractResumeHeuristically(text: string): ResumeProfile {
     const certName = line.replace(BULLET, "").replace(SINGLE_DATE, "").replace(/[|,–—(-]\s*$/, "").trim();
     if (certName && !certifications.some((cert) => findSkillsInText(certName).some((slug) => SKILLS_BY_SLUG.get(slug)?.name === cert.name))) {
       certifications.push({ name: certName.slice(0, 300), issuer: null, date: line.match(SINGLE_DATE)?.[1] ?? null });
+    }
+  }
+
+  // Items the person listed under "Skills" that the taxonomy does not know are kept under their own names.
+  for (const line of sections.skills) {
+    const [, heading, rest] = line.replace(BULLET, "").match(/^([^:]{2,40}):\s*(.+)$/) ?? [null, "", line.replace(BULLET, "")];
+    const bucket = /language|programming|scripting/i.test(heading)
+      ? programmingLanguages
+      : /operating|\bos\b|platform/i.test(heading)
+        ? operatingSystems
+        : /tool|software|application/i.test(heading)
+          ? tools
+          : technicalSkills;
+    for (const item of rest.split(/[,;•|]/).map((part) => part.trim().replace(/\.$/, ""))) {
+      if (item.length < 2 || item.length > 40 || item.split(/\s+/).length > 5) continue;
+      if (resolveSkill(item) || findSkillsInText(item).length > 0) continue; // already captured under its taxonomy name
+      if (!bucket.some((existing) => existing.toLowerCase() === item.toLowerCase())) bucket.push(item);
     }
   }
 

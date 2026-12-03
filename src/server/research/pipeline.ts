@@ -268,7 +268,7 @@ const collectEvidence: Handler = async (admin, job, run): Promise<RunStats> => {
   if (!companies || companies.length === 0) return {};
 
   const stats: RunStats = {};
-  for (const { internship_listings: _listings, ...company } of companies) {
+  for (const company of companies) {
     try {
       const result = await collectCompanyEvidence(admin, company);
       addStats(stats, { evidenceCompanies: 1, evidenceStored: result.stored, evidenceDeadLinks: result.rejectedDeadLinks });
