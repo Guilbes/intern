@@ -55,31 +55,31 @@ export type Tone = "good" | "info" | "warning" | "critical" | "neutral";
 
 export const TIER_META: Record<VerificationTier, { label: string; tone: Tone; description: string }> = {
   verified_recent_hire: {
-    label: "Verified recent hires",
+    label: "Verified recent hire",
     tone: "good",
     description:
       "The posting is live on the company's own careers system and there is verified public evidence that the company recently brought on interns or entry-level staff. This is about the company, not a promise about this posting.",
   },
   verified_active_posting: {
-    label: "Verified active posting",
+    label: "Verified active job posting",
     tone: "good",
     description:
       "The posting was confirmed live on the company's own careers system and the application link works. That shows the role is advertised, not that someone will be hired.",
   },
   recruiting_activity: {
-    label: "Recruiting activity",
+    label: "Evidence of recent recruiting activity",
     tone: "info",
     description:
       "There is public evidence that the company is recruiting, but this posting could not be confirmed on the company's own site.",
   },
   unconfirmed: {
-    label: "Unconfirmed",
+    label: "Unconfirmed hiring activity",
     tone: "neutral",
     description:
       "Nothing could be confirmed either way. Treat it as a lead and check the company's site yourself.",
   },
   stale_or_suspicious: {
-    label: "Stale or suspicious",
+    label: "Potentially stale or suspicious listing",
     tone: "critical",
     description:
       "The posting looks closed, very old, repeatedly reposted, unreachable or shows warning signs. It is kept out of recommendations.",

@@ -284,15 +284,13 @@ describe("research pipeline (official feed → verification → matching → rep
   it("a posting removed from the official feed is closed and its tracker is notified", async () => {
     const before = await listings();
     const security = before.find((row) => row.title === "Cybersecurity Analyst Intern")!;
-    await admin
-      .from("applications")
-      .insert({
-        user_id: user.id,
-        listing_id: security.id,
-        company_name: COMPANY,
-        title: security.title,
-        status: "planning_to_apply",
-      });
+    await admin.from("applications").insert({
+      user_id: user.id,
+      listing_id: security.id,
+      company_name: COMPANY,
+      title: security.title,
+      status: "planning_to_apply",
+    });
 
     liveJobs = [HELP_DESK];
     const { run } = await runResearch("manual");

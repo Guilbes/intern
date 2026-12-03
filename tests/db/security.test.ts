@@ -73,15 +73,13 @@ beforeAll(async () => {
   ids.goal = goal.data!.id;
   expect(
     (
-      await alice.client
-        .from("resume_skills")
-        .insert({
-          resume_version_id: ids.version,
-          user_id: alice.id,
-          name: "Python",
-          normalized_name: "python",
-          kind: "programming_language",
-        })
+      await alice.client.from("resume_skills").insert({
+        resume_version_id: ids.version,
+        user_id: alice.id,
+        name: "Python",
+        normalized_name: "python",
+        kind: "programming_language",
+      })
     ).error,
   ).toBeNull();
   expect(
@@ -103,15 +101,13 @@ beforeAll(async () => {
   ).toBeNull();
   expect(
     (
-      await alice.client
-        .from("resume_matches")
-        .insert({
-          user_id: alice.id,
-          listing_id: fixture.listingId,
-          resume_version_id: ids.version,
-          score: 80,
-          result: {},
-        })
+      await alice.client.from("resume_matches").insert({
+        user_id: alice.id,
+        listing_id: fixture.listingId,
+        resume_version_id: ids.version,
+        score: 80,
+        result: {},
+      })
     ).error,
   ).toBeNull();
 
@@ -235,15 +231,13 @@ describe("a user cannot change another user's data", () => {
     expect(application.error).not.toBeNull();
     const goal = await bob.client.from("learning_goals").insert({ user_id: alice.id, title: "Planted" });
     expect(goal.error).not.toBeNull();
-    const skill = await bob.client
-      .from("resume_skills")
-      .insert({
-        resume_version_id: ids.version!,
-        user_id: bob.id,
-        name: "Planted",
-        normalized_name: "planted",
-        kind: "tool",
-      });
+    const skill = await bob.client.from("resume_skills").insert({
+      resume_version_id: ids.version!,
+      user_id: bob.id,
+      name: "Planted",
+      normalized_name: "planted",
+      kind: "tool",
+    });
     expect(skill.error).not.toBeNull();
   });
 
@@ -301,31 +295,27 @@ describe("shared research data is read-only for users", () => {
     ).not.toBeNull();
     expect(
       (
-        await bob.client
-          .from("hiring_evidence")
-          .insert({
-            company_id: fixture.companyId,
-            evidence_type: "hiring_update",
-            source_name: "fake",
-            source_url: "https://example.com/fake",
-            demonstrates: "fabricated",
-            confidence: "high",
-            classification_method: "system",
-          })
+        await bob.client.from("hiring_evidence").insert({
+          company_id: fixture.companyId,
+          evidence_type: "hiring_update",
+          source_name: "fake",
+          source_url: "https://example.com/fake",
+          demonstrates: "fabricated",
+          confidence: "high",
+          classification_method: "system",
+        })
       ).error,
     ).not.toBeNull();
     expect(
       (
-        await bob.client
-          .from("verification_checks")
-          .insert({
-            listing_id: fixture.listingId,
-            link_status: "working",
-            application_status: "open",
-            score: 100,
-            score_breakdown: {},
-            tier: "verified_recent_hire",
-          })
+        await bob.client.from("verification_checks").insert({
+          listing_id: fixture.listingId,
+          link_status: "working",
+          application_status: "open",
+          score: 100,
+          score_breakdown: {},
+          tier: "verified_recent_hire",
+        })
       ).error,
     ).not.toBeNull();
     expect(

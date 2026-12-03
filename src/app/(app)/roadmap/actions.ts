@@ -98,15 +98,13 @@ export async function createGoal(input: z.input<typeof goalSchema>): Promise<Act
       .eq("user_id", user.id);
     if ((count ?? 0) >= 200)
       throw new UserError("You have reached the limit of 200 goals. Delete some you no longer need.");
-    const { error } = await supabase
-      .from("learning_goals")
-      .insert({
-        user_id: user.id,
-        title: data.title,
-        skill_id: data.skillId,
-        target_date: data.targetDate,
-        notes: data.notes,
-      });
+    const { error } = await supabase.from("learning_goals").insert({
+      user_id: user.id,
+      title: data.title,
+      skill_id: data.skillId,
+      target_date: data.targetDate,
+      notes: data.notes,
+    });
     if (error) throw new Error(`Could not create the goal: ${error.message}`);
     refresh();
   });

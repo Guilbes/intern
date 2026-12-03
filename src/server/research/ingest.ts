@@ -230,18 +230,16 @@ export async function ingestPostings(
         .update(update)
         .eq("id", current.id);
       if (updateError) throw new Error(`Could not update listing: ${updateError.message}`);
-      const { error: sourceError } = await admin
-        .from("listing_sources")
-        .upsert(
-          {
-            listing_id: current.id,
-            source_url: sourceUrl,
-            source_name: posting.sourceName,
-            source_type: posting.sourceType,
-            last_seen_at: now,
-          },
-          { onConflict: "listing_id,source_url" },
-        );
+      const { error: sourceError } = await admin.from("listing_sources").upsert(
+        {
+          listing_id: current.id,
+          source_url: sourceUrl,
+          source_name: posting.sourceName,
+          source_type: posting.sourceType,
+          last_seen_at: now,
+        },
+        { onConflict: "listing_id,source_url" },
+      );
       if (sourceError) throw new Error(`Could not record listing source: ${sourceError.message}`);
       return;
     }
@@ -296,14 +294,12 @@ export async function ingestPostings(
 
     stats.created += 1;
     newListingIds.push(inserted.id);
-    const { error: sourceError } = await admin
-      .from("listing_sources")
-      .insert({
-        listing_id: inserted.id,
-        source_url: sourceUrl,
-        source_name: posting.sourceName,
-        source_type: posting.sourceType,
-      });
+    const { error: sourceError } = await admin.from("listing_sources").insert({
+      listing_id: inserted.id,
+      source_url: sourceUrl,
+      source_name: posting.sourceName,
+      source_type: posting.sourceType,
+    });
     if (sourceError) throw new Error(`Could not record listing source: ${sourceError.message}`);
     await syncListingSkills(admin, inserted.id, requirements);
   });

@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Bot } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -89,6 +89,11 @@ export default async function InternshipPage({ params }: PageProps<"/internships
               applicationId={detail.application?.id ?? null}
               dismissed={detail.dismissed}
             />
+            <Button asChild variant="ghost">
+              <Link href={`/assistant?listing=${listing.id}`}>
+                <Bot aria-hidden /> Ask the assistant
+              </Link>
+            </Button>
             {applyUrl && !inactive ? (
               <Button asChild variant="primary">
                 <a href={applyUrl} target="_blank" rel="noopener noreferrer nofollow">

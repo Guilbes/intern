@@ -107,13 +107,11 @@ export async function getRunProgress(client: AppSupabaseClient, runId: string): 
       done: jobs.data.filter((job) => job.status === "succeeded" || job.status === "failed").length,
       failed: jobs.data.filter((job) => job.status === "failed").length,
     },
-    events: events.data
-      .reverse()
-      .map((event) => ({
-        id: event.id,
-        level: event.level,
-        message: event.message,
-        createdAt: event.created_at,
-      })),
+    events: events.data.reverse().map((event) => ({
+      id: event.id,
+      level: event.level,
+      message: event.message,
+      createdAt: event.created_at,
+    })),
   };
 }
