@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Field, Input } from "@/components/ui/input";
 import type { ActionResult } from "@/lib/result";
@@ -37,6 +37,9 @@ export function AuthForm({
   notice?: string;
 }) {
   const [state, formAction] = useActionState(action, null);
+  // React clears uncontrolled fields after a form action. Name and email are kept in state so a
+  // failed attempt does not make the person retype them; passwords are deliberately cleared.
+  const [kept, setKept] = useState<Record<string, string>>({});
   const fieldErrors = state && !state.ok ? state.fieldErrors : undefined;
 
   if (state?.ok && state.message) {
@@ -67,6 +70,13 @@ export function AuthForm({
               autoComplete={field.autoComplete}
               required
               aria-invalid={Boolean(error)}
+              {...(field.type === "password"
+                ? {}
+                : {
+                    value: kept[field.name] ?? "",
+                    onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+                      setKept((current) => ({ ...current, [field.name]: event.target.value })),
+                  })}
             />
           </Field>
         );

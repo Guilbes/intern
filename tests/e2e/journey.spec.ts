@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import "../support/env";
 import { adminClient, createListingFixture, deleteCompanyFixture } from "../support/db";
 import { PASSWORD, signUp, trackErrors, uniqueEmail } from "./helpers";
@@ -11,9 +11,14 @@ import { PASSWORD, signUp, trackErrors, uniqueEmail } from "./helpers";
 test.describe.configure({ mode: "serial" });
 
 let fixture: { companyId: string; listingId: string };
+let page: Page;
+let errors: string[];
 const email = uniqueEmail("journey");
 
-test.beforeAll(async () => {
+test.beforeAll(async ({ browser }) => {
+  // One signed-in browser page is shared by every step, as a real session would be.
+  page = await browser.newPage();
+  errors = trackErrors(page);
   fixture = await createListingFixture("journey", {
     title: "IT Support Intern (E2E)",
     description: "Support employees with Windows, Active Directory and ticketing. Students welcome.",
@@ -27,11 +32,15 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
+  await page?.close();
   await deleteCompanyFixture(fixture?.companyId);
 });
 
-test("sign up, upload a resume and see a real match for a stored listing", async ({ page }) => {
-  const errors = trackErrors(page);
+test.beforeEach(() => {
+  errors.length = 0;
+});
+
+test("sign up, upload a resume and see a real match for a stored listing", async () => {
   await signUp(page, email);
 
   await page.goto("/resumes");
@@ -54,9 +63,7 @@ test("sign up, upload a resume and see a real match for a stored listing", async
   expect(errors).toEqual([]);
 });
 
-test("assistant answers built-in questions from stored data and keeps the conversation", async ({ page }) => {
-  const errors = trackErrors(page);
-  await signInAgain(page);
+test("assistant answers built-in questions from stored data and keeps the conversation", async () => {
   await page.goto(`/assistant?listing=${fixture.listingId}`);
   await expect(page.getByText("Asking about")).toBeVisible();
   await page.getByRole("button", { name: "Why did I receive this match score?" }).click();
@@ -79,9 +86,7 @@ test("assistant answers built-in questions from stored data and keeps the conver
   expect(errors).toEqual([]);
 });
 
-test("weekly report can be generated on demand and lists the stored listing", async ({ page }) => {
-  const errors = trackErrors(page);
-  await signInAgain(page);
+test("weekly report can be generated on demand and lists the stored listing", async () => {
   await page.goto("/reports");
   await page.getByRole("button", { name: /Generate this week's report|Refresh this week's report/ }).click();
   await page.waitForURL(/\/reports\/[0-9a-f-]{36}$/);
@@ -102,9 +107,7 @@ test("weekly report can be generated on demand and lists the stored listing", as
   expect(errors).toEqual([]);
 });
 
-test("notifications can be read and deleted", async ({ page }) => {
-  const errors = trackErrors(page);
-  await signInAgain(page);
+test("notifications can be read and deleted", async () => {
   const admin = adminClient();
   const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const userId = users.users.find((user) => user.email === email)?.id;
@@ -132,9 +135,7 @@ test("notifications can be read and deleted", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("settings save, reject an unreadable company board, and delete the account", async ({ page }) => {
-  const errors = trackErrors(page);
-  await signInAgain(page);
+test("settings save, reject an unreadable company board, and delete the account", async () => {
   await page.goto("/settings");
   await page.getByLabel("School").fill("State University");
   await page.getByLabel("Degree level").selectOption("bachelor");
@@ -172,11 +173,3 @@ test("settings save, reject an unreadable company board, and delete the account"
   // The only tolerated console error is the browser reporting the failed sign-in response.
   expect(errors.filter((message) => !/401|400|Failed to load resource/.test(message))).toEqual([]);
 });
-
-async function signInAgain(page: import("@playwright/test").Page) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: /sign in/i }).click();
-  await page.waitForURL("**/dashboard");
-}
