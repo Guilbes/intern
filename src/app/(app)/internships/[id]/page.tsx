@@ -13,12 +13,17 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/dates";
 import { ARRANGEMENT_LABELS, CATEGORY_LABELS } from "@/lib/domain/enums";
+import { skillDisplayName, skillKey } from "@/lib/skills/match";
+import { SKILLS_BY_SLUG } from "@/lib/skills/taxonomy";
 import { requireSession } from "@/server/auth";
 import { getListingDetail } from "@/server/listings/queries";
 
 export const metadata: Metadata = { title: "Internship" };
 
 const EDUCATION_LABELS = { high_school: "High school", associate: "Associate degree", bachelor: "Bachelor's degree", master: "Master's degree", doctorate: "Doctorate" } as const;
+
+/** Requirements are stored as skill keys where the skill is known; show the readable name. */
+const skillLabel = (value: string) => SKILLS_BY_SLUG.get(value)?.name ?? skillDisplayName(skillKey(value), value);
 
 function tri(value: boolean | null, yes: string, no: string): string | null {
   return value === null ? null : value ? yes : no;
@@ -95,10 +100,10 @@ export default async function InternshipPage({ params }: PageProps<"/internships
             <CardContent className="flex flex-col gap-4 text-[13px]">
               {(
                 [
-                  ["Required skills", requirements.requiredSkills],
-                  ["Preferred skills", requirements.preferredSkills],
-                  ["Required certifications", requirements.requiredCertifications],
-                  ["Preferred certifications", requirements.preferredCertifications],
+                  ["Required skills", requirements.requiredSkills.map(skillLabel)],
+                  ["Preferred skills", requirements.preferredSkills.map(skillLabel)],
+                  ["Required certifications", requirements.requiredCertifications.map(skillLabel)],
+                  ["Preferred certifications", requirements.preferredCertifications.map(skillLabel)],
                   ["Coursework", requirements.coursework],
                   ["Eligibility", eligibility],
                 ] as const
