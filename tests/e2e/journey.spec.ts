@@ -112,16 +112,14 @@ test("notifications can be read and deleted", async () => {
   const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const userId = users.users.find((user) => user.email === email)?.id;
   expect(userId).toBeTruthy();
-  const { error } = await admin
-    .from("notifications")
-    .insert({
-      user_id: userId!,
-      type: "deadline",
-      title: "E2E deadline reminder",
-      body: "Apply by Friday.",
-      link: "/applications",
-      dedupe_key: `e2e-${Date.now()}`,
-    });
+  const { error } = await admin.from("notifications").insert({
+    user_id: userId!,
+    type: "deadline",
+    title: "E2E deadline reminder",
+    body: "Apply by Friday.",
+    link: "/applications",
+    dedupe_key: `e2e-${Date.now()}`,
+  });
   expect(error).toBeNull();
 
   await page.goto("/notifications?filter=unread");

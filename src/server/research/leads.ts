@@ -67,6 +67,9 @@ export type Lead =
 
 type TitleParts = { title: string; companyName: string; location: string | null };
 
+const ARTICLE_TITLE =
+  /^(how|why|what|when|where|which|should|top|best|the (best|top|ultimate|complete)|\d+\s|a guide|guide)\b|\?|\b(guide|tips|advice|explained|salary|salaries|interview questions|resume (examples?|templates?)|cover letters?|blog|review|reviews|vs\.?)\b/i;
+
 function clean(value: string): string {
   return value
     .replace(/\s+/g, " ")
@@ -113,6 +116,8 @@ export function parseJobBoardTitle(host: string, rawTitle: string): TitleParts |
     }
     return null;
   }
+  // Articles and advice pages mention internships in their titles but are not postings.
+  if (ARTICLE_TITLE.test(title)) return null;
   // Generic "Role - Company" / "Role | Company" / "Role at Company".
   const at = title.match(/^(.+?) at (.+?)$/i);
   if (at?.[1] && at[2] && isInternshipTitle(at[1]))

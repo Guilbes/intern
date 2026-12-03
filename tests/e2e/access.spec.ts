@@ -6,19 +6,39 @@ import { PASSWORD, signUp, uniqueEmail } from "./helpers";
 /** Private data must be unreachable to signed-out visitors and to other signed-in users. */
 
 test("signed-out visitors are sent to sign in and private APIs refuse them", async ({ page, request }) => {
-  for (const path of ["/dashboard", "/resumes", "/applications", "/assistant", "/settings", "/reports", "/notifications"]) {
+  for (const path of [
+    "/dashboard",
+    "/resumes",
+    "/applications",
+    "/assistant",
+    "/settings",
+    "/reports",
+    "/notifications",
+  ]) {
     await page.goto(path);
     await page.waitForURL(/\/login/);
   }
   expect((await request.post("/api/assistant", { data: { preset: "apply_first" } })).status()).toBe(401);
-  expect((await request.post("/api/ai/draft", { data: { applicationId: "00000000-0000-4000-8000-000000000000", kind: "cover_letter" } })).status()).toBe(401);
+  expect(
+    (
+      await request.post("/api/ai/draft", {
+        data: { applicationId: "00000000-0000-4000-8000-000000000000", kind: "cover_letter" },
+      })
+    ).status(),
+  ).toBe(401);
   expect((await request.post("/api/research/runs", { data: {} })).status()).toBe(401);
   expect((await request.post("/api/resumes", { multipart: { label: "x" } })).status()).toBe(401);
-  expect((await request.get("/api/resumes/00000000-0000-4000-8000-000000000000/file", { maxRedirects: 0 })).status()).toBe(401);
+  expect(
+    (
+      await request.get("/api/resumes/00000000-0000-4000-8000-000000000000/file", { maxRedirects: 0 })
+    ).status(),
+  ).toBe(401);
   // Scheduled endpoints require the shared secret.
   for (const path of ["/api/cron/daily", "/api/cron/weekly-research", "/api/cron/process-jobs"]) {
     expect((await request.get(path)).status()).toBe(401);
-    expect((await request.get(path, { headers: { Authorization: "Bearer wrong-secret-value" } })).status()).toBe(401);
+    expect(
+      (await request.get(path, { headers: { Authorization: "Bearer wrong-secret-value" } })).status(),
+    ).toBe(401);
   }
 });
 
@@ -78,9 +98,13 @@ test("one user cannot open another user's application, resume, report or file", 
 
   // A signed-out visitor cannot fetch the stored object directly from storage either.
   const storagePath = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/resumes/`;
-  const { data: files } = await adminClient().storage.from("resumes").list(await userIdOf(ownerEmail));
+  const { data: files } = await adminClient()
+    .storage.from("resumes")
+    .list(await userIdOf(ownerEmail));
   expect(files?.length).toBeGreaterThan(0);
-  const direct = await other.request.get(`${storagePath}${await userIdOf(ownerEmail)}/${files![0]!.name}`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! } });
+  const direct = await other.request.get(`${storagePath}${await userIdOf(ownerEmail)}/${files![0]!.name}`, {
+    headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
+  });
   expect(direct.status()).toBeGreaterThanOrEqual(400);
 
   await owner.close();
